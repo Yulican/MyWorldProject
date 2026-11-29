@@ -1246,17 +1246,54 @@ export function rebelWarStarted(sim: Simulation, mother: number, s: number): voi
 export function rebelWarEnded(sim: Simulation, s: number, rebelsWon: boolean): void {
   const st = sim.religion;
   const d = st.faithWar[s] - 1;
-  if (rebelsWon && d >= 0 && st.alive[d] && isDaughter(st, d)) win(sim, d, 3, -1);
+  if (rebelsWon && d >= 0 && st.alive[d] && isDaughter(st, d)) win(sim, d, 3, -1, sim.war.wGoal[s]);
   st.faithWar[s] = 0;
 }
 
-/** Daughter `r` wins (6.1b): by succession (1), conversion in office (2) or rebellion (3), as the faith of people `civ`. */
-function win(sim: Simulation, r: number, how: number, civ: number): void {
+/**
+ * Daughter `r` wins (6.1b): by succession (1), conversion in office (2) or rebellion (3), as the faith of people `civ`.
+ * Without a people (a won rebellion) the entry points at the capital of the people with the most of its believers
+ * (the rebels), else at `fallback` (the rebellion's goal seat).
+ */
+function win(sim: Simulation, r: number, how: number, civ: number, fallback = -1): void {
   const st = sim.religion;
   st.wonBy[r] = how;
   st.stats.dWon[how]++;
   const people = civ > 0 ? sim.civs[civ] : null;
-  record(sim, people ? `The ${st.name[r]} becomes the faith of the ${people.name}.` : `The ${st.name[r]} won its freedom.`, people?.capital ?? -1, true);
+  let cell = people && people.capital >= 0 ? people.capital : faithCell(sim, r, -1);
+  if (cell < 0) cell = fallback;
+  record(sim, people ? `The ${st.name[r]} becomes the faith of the ${people.name}.` : `The ${st.name[r]} won its freedom.`, cell, true);
+}
+
+/**
+ * The hex a chronicle entry about religion `r` points at (its dialog's "Go to"): the capital of people `first` if it
+ * has one, else the capital of the people with the most believers of `r` (last count), else the settlement with the
+ * most of its believers (last count), else -1. No random draws; scans the peoples and, only in the last case, the hexes.
+ */
+export function faithCell(sim: Simulation, r: number, first: number): number {
+  const st = sim.religion;
+  const f = first > 0 ? sim.civs[first] : null;
+  if (f && f.capital >= 0) return f.capital;
+  let best = -1;
+  let bestN = 0;
+  for (let c = 1; c < CIVS; c++) {
+    const n = st.cnt[c * MAXR + r];
+    const cap = n > bestN ? (sim.civs[c]?.capital ?? -1) : -1;
+    if (cap >= 0) {
+      best = cap;
+      bestN = n;
+    }
+  }
+  if (best >= 0) return best;
+  const cells = sim.world.cellCount;
+  for (let c = 0; c < cells; c++) {
+    const n = st.cellBel[c * MAXR + r];
+    if (n > bestN && sim.cellPop[c] > 0) {
+      best = c;
+      bestN = n;
+    }
+  }
+  return best;
 }
 
 /** A disaster on hex `cell` (the god's fire, drought, flood or another intervention on the land): an event of its people; Omen Readers gain faith. */
@@ -1411,9 +1448,8 @@ function die(sim: Simulation, r: number): void {
   st.stats.lifeSum += year(sim) - st.founded[r];
   const daughter = isDaughter(st, r);
   if (daughter) st.stats.dDied++;
-  const civ = sim.civs[st.founderCiv[r]];
   const mother = st.herMother[r];
-  record(sim, daughter ? `The ${st.name[r]} heresy fades.` : `The ${st.name[r]} has died out.`, civ?.capital ?? -1, daughter && mother === 0);
+  record(sim, daughter ? `The ${st.name[r]} heresy fades.` : `The ${st.name[r]} has died out.`, faithCell(sim, r, st.founderCiv[r]), daughter && mother === 0);
 }
 
 function deaths(sim: Simulation): boolean {
@@ -1665,8 +1701,7 @@ function mergeInto(sim: Simulation, keep: number, lose: number, rng: Rng): void 
   }
   // A daughter of the lost religion is now one of the kept (its heresy goes on against it).
   for (let q = 0; q < MAXR; q++) if (st.alive[q] && st.herMother[q] === lose) st.herMother[q] = keep;
-  const civ = sim.civs[st.founderCiv[keep]];
-  record(sim, `The ${st.name[lose]} merged into the ${st.name[keep]}.`, civ?.capital ?? -1, true);
+  record(sim, `The ${st.name[lose]} merged into the ${st.name[keep]}.`, faithCell(sim, keep, st.founderCiv[keep]), true);
 }
 
 function merges(sim: Simulation): boolean {

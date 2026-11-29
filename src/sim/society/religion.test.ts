@@ -17,14 +17,17 @@ import {
   TRAIT_COUNT,
   Trait,
   excluded,
+  faithCell,
   faithStep,
   hasTrait,
   holyRatio,
   kinOf,
+  rebelWarEnded,
   refreshReligions,
   religionYear,
   religionYearStep,
   stateFaith,
+  sunderFaith,
   traitCount,
 } from './religion';
 import { civFaith, hexFaith, religionsOf } from './religionInfo';
@@ -475,4 +478,40 @@ test('what the app reads: the Faiths panel, a people\'s faith, a hex\'s faith', 
   assert.ok(h.religions.length >= 1);
   assert.equal(sim.religion.hexRel[civ.capital], h.religions[0].religion);
   assert.equal(TRAIT_COUNT, 24);
+});
+
+test('important faith entries point at a hex: a daughter won by rebellion, a religion without its founder people (Go to)', () => {
+  const sim = grown();
+  const st = sim.religion;
+  // A daughter seeded away from the capitals, then its rebellion won: the entry points at a hex of its believers' people.
+  let cell = -1;
+  const caps = new Set(livingCivilizations(sim).map((c) => c.capital));
+  for (let c = 0; c < sim.world.cellCount && cell < 0; c++) {
+    if (caps.has(c) || sim.cellPop[c] === 0 || sim.world.owner[c] === 0) continue;
+    if (st.hexRel[c] !== NO_RELIGION && st.cellBel[c * MAXR + st.hexRel[c]] >= RELIGION.minBelievers) cell = c;
+  }
+  assert.ok(cell >= 0, 'a settlement to sunder');
+  const from = sim.chronicle.length;
+  const d = sunderFaith(sim, cell);
+  assert.ok(d > 0);
+  const heresy = sim.chronicle.slice(from).find((e) => e.text.startsWith('A heresy arises in a settlement of the '));
+  assert.equal(heresy?.cell, cell);
+  const s = 0;
+  const saved = st.faithWar[s];
+  st.faithWar[s] = d + 1;
+  rebelWarEnded(sim, s, true);
+  st.faithWar[s] = saved;
+  const won = sim.chronicle[sim.chronicle.length - 1];
+  assert.equal(won.text, `The ${st.name[d]} won its freedom.`);
+  assert.ok(won.important);
+  assert.equal(won.cell, sim.civs[sim.world.owner[cell]]!.capital);
+  // The founder people gone: the capital of the people with the most believers, never -1.
+  assert.equal(faithCell(sim, 0, 0), faithCell(sim, 0, -1));
+  assert.ok(faithCell(sim, 0, 0) >= 0);
+  let most = -1;
+  for (let c = 1; c < 256; c++) if (sim.civs[c] && (most < 0 || st.cnt[c * MAXR] > st.cnt[most * MAXR])) most = c;
+  assert.equal(faithCell(sim, 0, 0), sim.civs[most]!.capital);
+  // A founder people with a capital comes first.
+  const civ = livingCivilizations(sim)[0];
+  assert.equal(faithCell(sim, d, civ.id), civ.capital);
 });
