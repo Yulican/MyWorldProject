@@ -21,6 +21,8 @@ import {
   type GodEffect,
   type HexBiome,
   type HexEconomy,
+  type HexFaith,
+  type HexLoyalty,
   type HexMilitary,
   type HexSatisfaction,
   type Simulation,
@@ -57,6 +59,10 @@ type Props = {
   god?: readonly GodEffect[];
   /** The biome, the one it is becoming and whether the god set it (see hexBiome); null on water. */
   biomeTrend?: HexBiome | null;
+  /** The religions of the settlement (last yearly count, see hexFaith); null if nobody lives here. */
+  faith?: HexFaith | null;
+  /** The settlement's loyalty and its parts (Mandate, see hexLoyalty); null if none. */
+  loyalty?: HexLoyalty | null;
   onClose: () => void;
 };
 
@@ -71,7 +77,7 @@ function biomeText(b: HexBiome): string {
  * Info about one hex. Starts as a slim bar with the key facts so the map
  * stays usable; tapping the bar expands it to all stats.
  */
-export function HexInfoPanel({ world, cell, civName, civNameAt, supply, economy, satisfaction, military, strategic, war, god, biomeTrend, onClose }: Props) {
+export function HexInfoPanel({ world, cell, civName, civNameAt, supply, economy, satisfaction, military, strategic, war, god, biomeTrend, faith, loyalty, onClose }: Props) {
   const [expanded, setExpanded] = useState(false);
   const col = cell % world.width;
   const row = Math.floor(cell / world.width);
@@ -99,6 +105,8 @@ export function HexInfoPanel({ world, cell, civName, civNameAt, supply, economy,
     civName ? `${civName} · ${people}/${supports} people · ${percent(world.faith[cell])} faith` : null,
     civName ? settlementName(world.cityTier[cell]) : null,
     war && war.length > 0 ? war[0] : null,
+    loyalty && !loyalty.capital ? `Loyalty ${Math.round(loyalty.loyalty)}${loyalty.restless ? ' · May rebel' : ''}` : null,
+    faith && faith.religions.length > 0 ? `${faith.religions[0].name} ${percent(faith.religions[0].share)}` : null,
     god?.some((e) => e.ability === Ab.WildFire) ? 'Burning' : null,
     military && military.soldiers > 0 ? `${military.soldiers} soldier${military.soldiers > 1 ? 's' : ''}` : null,
     !civName && ruins > 0 ? `${ruins} ruin${ruins > 1 ? 's' : ''}` : null,
@@ -189,15 +197,10 @@ export function HexInfoPanel({ world, cell, civName, civNameAt, supply, economy,
               {satisfaction.terms.map((t, i) => (
                 <TermRow key={i} term={t} digits={1} />
               ))}
-              {(satisfaction.unhappyYears > 0 || satisfaction.restless) && (
+              {satisfaction.unhappyYears > 0 && (
                 <Row
                   label="Unhappy"
-                  value={[
-                    satisfaction.unhappyYears > 0 && `for ${satisfaction.unhappyYears} year${satisfaction.unhappyYears > 1 ? 's' : ''}`,
-                    satisfaction.restless && 'may rebel',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+                  value={`for ${satisfaction.unhappyYears} year${satisfaction.unhappyYears > 1 ? 's' : ''}`}
                 />
               )}
               {satisfaction.luxury.map((g) => (
@@ -205,11 +208,42 @@ export function HexInfoPanel({ world, cell, civName, civNameAt, supply, economy,
               ))}
               <Text style={styles.note}>
                 Satisfaction moves a quarter of the way to its target each year. “Divine” is your doing: Grateful
-                Hearts and Restless Spirits on the people (at most ±15). Satisfied settlements have more
-                children and harvest more; unhappy ones send people away. A realm’s settlements below zero (not
-                the capital) rise together once their soldiers and militia outweigh the realm, and fight a war for
-                their independence.
+                Hearts and Restless Spirits on the people (at most ±15). “Creed” comes from the traits of the
+                faiths the people follow. Satisfied settlements have more children and harvest more; unhappy ones
+                send people away and lose loyalty.
               </Text>
+            </>
+          )}
+
+          {loyalty && (
+            <>
+              <Text style={styles.section}>
+                Loyalty {Math.round(loyalty.loyalty)}
+                {loyalty.capital ? ' · capital' : loyalty.restless ? ' · May rebel' : ''}
+              </Text>
+              {loyalty.terms.map((t, i) => (
+                <TermRow key={i} term={t} digits={1} />
+              ))}
+              {loyalty.latestIn >= 0 && (
+                <Row
+                  label="Countdown"
+                  value={`may split off at the latest in ${loyalty.latestIn} year${loyalty.latestIn === 1 ? '' : 's'}${loyalty.overFaith ? ', over its faith' : ''}`}
+                />
+              )}
+              <Text style={styles.note}>
+                {loyalty.capital
+                  ? 'The capital is always loyal.'
+                  : `Loyalty moves a few points a year towards the sum of its parts. Below ${Math.round(loyalty.threshold)} the settlement is restless and may rebel together with its restless neighbors.`}
+              </Text>
+            </>
+          )}
+
+          {faith && faith.religions.length > 0 && (
+            <>
+              <Text style={styles.section}>Faith</Text>
+              {faith.religions.map((r) => (
+                <Row key={r.religion} label={r.name} value={`${r.believers} of ${faith.people} · ${percent(r.share)}`} />
+              ))}
             </>
           )}
 

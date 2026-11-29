@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ABILITIES, ABILITY_COUNT, CATEGORY_NAMES, GACHA, TICKS_PER_YEAR, TIER_NAMES, TargetKind, nextPullPrice, type Simulation } from '../sim';
+import { ABILITIES, ABILITY_COUNT, Ab, CATEGORY_NAMES, GACHA, TICKS_PER_YEAR, TIER_NAMES, TargetKind, nextPullPrice, type Simulation } from '../sim';
 import { pullCharges } from '../state/worldStore';
 import { colors, spacing } from '../theme';
 
@@ -145,6 +145,10 @@ export function targetText(ability: number): string {
   const a = ABILITIES[ability];
   if (a.target === TargetKind.People) return 'Target: a people (also your own).';
   if (a.target === TargetKind.Leader) return "Target: a people's leader.";
+  if (a.target === TargetKind.Religion) {
+    return ability === Ab.CovenantOfOne ? 'Target: two religions, one after the other.' : 'Target: a religion (also yours).';
+  }
+  if (ability === Ab.SunderTheFaith) return "Target: a settlement · its strongest faith splits there.";
   const area = a.radius === 0 ? 'one hex' : a.radius === 1 ? '7 hexes' : a.radius === 3 ? '37 hexes' : 'a hex where it starts';
   return `Target: a hex on the map · ${area}${a.years > 0 ? ` · ${a.years} years` : ''}.`;
 }

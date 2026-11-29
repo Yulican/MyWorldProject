@@ -8,6 +8,7 @@ import { ChronicleDialog } from '../components/ChronicleDialog';
 import { GachaPanel, formatFaith } from '../components/GachaPanel';
 import { CivPanel } from '../components/CivPanel';
 import { DiplomacyPanel } from '../components/DiplomacyPanel';
+import { FaithsPanel, MandatePanel, PeopleFaithPanel } from '../components/FaithPanels';
 import { GovernmentPanel } from '../components/GovernmentPanel';
 import { LeaderPanel } from '../components/LeaderPanel';
 import { MenuPanel, OverwriteDialog } from '../components/MenuPanel';
@@ -24,11 +25,15 @@ import {
   hexBiome,
   hexEconomy,
   hexEffects,
+  hexFaith,
+  hexLoyalty,
   hexMilitary,
   hexSatisfaction,
   hexSupplyTerms,
   isWaterBiome,
   nextPullPrice,
+  religionAt,
+  Ab,
   simulationYear,
   validTargets,
 } from '../sim';
@@ -81,7 +86,10 @@ type OpenPanel =
   | { kind: 'leader' }
   | { kind: 'war' }
   | { kind: 'gacha' }
-  | { kind: 'modes' };
+  | { kind: 'modes' }
+  | { kind: 'faiths' }
+  | { kind: 'faith' }
+  | { kind: 'mandate' };
 
 /** How long the note after a cast stays on screen. */
 const NOTICE_MS = 3500;
@@ -181,21 +189,43 @@ export function WorldScreen() {
     [sim, castAbilityId, castOption, year, castRound],
   );
   const castTarget = cast?.target ?? -1;
+  // The Faiths panel: a tapped religion's hexes glow on the map (Requirement Religion 9).
+  const [faithFocus, setFaithFocus] = useState(-1);
+  const focusedFaith = panel.kind === 'faiths' && castAbilityId < 0 ? faithFocus : -1;
+  const religionVersion = sim?.religion.version ?? 0;
   const highlight = useMemo<MapHighlight | null>(() => {
+    if (sim && focusedFaith >= 0) return { targets: religionHexes(sim, focusedFaith), area: [] };
     if (!sim || castAbilityId < 0) return null;
-    const onHex = ABILITIES[castAbilityId].target === TargetKind.Hex;
+    const kind = ABILITIES[castAbilityId].target;
+    if (kind === TargetKind.Religion) {
+      // The hexes where a valid religion is the strongest; the chosen ones (Covenant: both) as the area.
+      const chosen = [castTarget, castAbilityId === Ab.CovenantOfOne ? castOption : -1].filter((r) => r >= 0);
+      return { targets: religionsHexes(sim, valid), area: chosen.length > 0 ? religionsHexes(sim, new Set(chosen)) : [] };
+    }
     return {
-      targets: onHex ? [...valid] : peopleHexes(sim.world, [...valid]),
+      targets: kind === TargetKind.Hex ? [...valid] : peopleHexes(sim.world, [...valid]),
       area: castArea(sim.world, castAbilityId, castTarget),
     };
-  }, [sim, castAbilityId, castTarget, valid]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- religionVersion says when the religions' hexes changed
+  }, [sim, castAbilityId, castTarget, castOption, valid, focusedFaith, religionVersion]);
 
   /** A target tapped or picked while casting: chosen if valid, else why not. */
   const chooseTarget = useCallback(
     (target: number) =>
       setCast((c) => {
         if (!c || !sim) return c;
-        if (target <= 0 && ABILITIES[c.ability].target !== TargetKind.Hex) return { ...c, target: -1, message: 'Nobody lives there.' };
+        const kind = ABILITIES[c.ability].target;
+        if (kind === TargetKind.Religion) {
+          if (target < 0) return { ...c, target: -1, message: 'No faith is held there.' };
+          if (c.ability === Ab.CovenantOfOne) {
+            // Two picks: the first religion goes into `option`, then the second is the target; the first again undoes it.
+            if (c.option < 0 || target === c.option) {
+              if (target === c.option) return { ...c, option: -1, target: -1, message: null };
+              if (!canCast(sim, c.ability, target, -1)) return { ...c, target: -1, message: `Not a valid target: ${invalidText(c.ability)}` };
+              return { ...c, option: target, target: -1, message: null };
+            }
+          }
+        } else if (target <= 0 && kind !== TargetKind.Hex) return { ...c, target: -1, message: 'Nobody lives there.' };
         if (target < 0) return c;
         if (!canCast(sim, c.ability, target, c.option)) return { ...c, target: -1, message: `Not a valid target: ${invalidText(c.ability)}` };
         return { ...c, target, message: null };
@@ -214,7 +244,7 @@ export function WorldScreen() {
       if (casting) {
         if (cell < 0 || !sim) return;
         const kind = ABILITIES[castAbilityId].target;
-        chooseTarget(kind === TargetKind.Hex ? cell : sim.world.owner[cell]);
+        chooseTarget(kind === TargetKind.Hex ? cell : kind === TargetKind.Religion ? religionAt(sim, cell) : sim.world.owner[cell]);
         return;
       }
       setPanel((open) =>
@@ -226,11 +256,11 @@ export function WorldScreen() {
 
   const startCast = (ability: number) => {
     setPanel({ kind: 'none' });
-    setCast({ ability, option: 0, target: -1, message: null });
+    setCast({ ability, option: ability === Ab.CovenantOfOne ? -1 : 0, target: -1, message: null });
   };
   const confirmCast = () => {
     if (!sim || !cast || cast.target < 0) return;
-    const name = targetName(sim, cast.ability, cast.target);
+    const name = targetName(sim, cast.ability, cast.target, cast.option);
     const result = castCharge(cast.ability, cast.target, cast.option);
     if (result === 'invalid') {
       setCast({ ...cast, target: -1, message: `Not a valid target: ${invalidText(cast.ability)}` });
@@ -312,6 +342,8 @@ export function WorldScreen() {
             war={hexWar(sim, panel.cell)}
             god={hexEffects(sim, panel.cell)}
             biomeTrend={isWaterBiome(sim.world.biome[panel.cell]) ? null : hexBiome(sim, panel.cell)}
+            faith={hexFaith(sim, panel.cell)}
+            loyalty={hexLoyalty(sim, panel.cell)}
             onClose={closePanel}
           />
         )}
@@ -340,8 +372,15 @@ export function WorldScreen() {
             onGovernment={() => setPanel({ kind: 'government' })}
             onLeader={() => setPanel({ kind: 'leader' })}
             onWar={() => setPanel({ kind: 'war' })}
+            onFaith={() => setPanel({ kind: 'faith' })}
+            onMandate={() => setPanel({ kind: 'mandate' })}
           />
         )}
+        {sim && panel.kind === 'faiths' && (
+          <FaithsPanel sim={sim} onClose={closePanel} focus={faithFocus} onFocus={setFaithFocus} />
+        )}
+        {sim && panel.kind === 'faith' && <PeopleFaithPanel sim={sim} onClose={closePanel} />}
+        {sim && panel.kind === 'mandate' && <MandatePanel sim={sim} onClose={closePanel} />}
         {sim && panel.kind === 'modes' && (
           <MapModeList
             mode={mapMode}
@@ -419,6 +458,16 @@ export function WorldScreen() {
           >
             <Text style={styles.secondaryText}>Map</Text>
           </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.secondaryButton, pressed && styles.buttonPressed]}
+            disabled={modal || !sim}
+            onPress={() => {
+              setFaithFocus(-1);
+              setPanel(panel.kind === 'faiths' ? { kind: 'none' } : { kind: 'faiths' });
+            }}
+          >
+            <Text style={styles.secondaryText}>Faiths</Text>
+          </Pressable>
         </View>
       </View>
     </SafeAreaView>
@@ -476,12 +525,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  bottomButtons: { flexDirection: 'row', gap: spacing.sm },
+  // Three buttons beside the time controls: kept narrow for small phones.
+  bottomButtons: { flexDirection: 'row', gap: spacing.xs },
   secondaryButton: {
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.accent,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
     height: 36,
     justifyContent: 'center',
   },
@@ -516,3 +566,17 @@ const styles = StyleSheet.create({
   },
   tapText: { color: colors.panelText, fontSize: 16, fontWeight: '700' },
 });
+
+/** The hexes whose strongest religion is one of `religions` (a religion cast's targets). */
+function religionsHexes(sim: { world: { cellCount: number }; religion: { hexRel: Uint8Array } }, religions: ReadonlySet<number>): number[] {
+  const out: number[] = [];
+  for (let c = 0; c < sim.world.cellCount; c++) if (religions.has(sim.religion.hexRel[c])) out.push(c);
+  return out;
+}
+
+/** The hexes where religion `r` is the strongest (the Faiths panel's highlight). */
+function religionHexes(sim: { world: { cellCount: number }; religion: { hexRel: Uint8Array } }, r: number): number[] {
+  const out: number[] = [];
+  for (let c = 0; c < sim.world.cellCount; c++) if (sim.religion.hexRel[c] === r) out.push(c);
+  return out;
+}

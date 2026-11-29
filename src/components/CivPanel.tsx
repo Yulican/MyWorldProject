@@ -9,6 +9,7 @@ import {
   ledgerNet,
   livingCivilizations,
   peopleEffects,
+  vassalOf,
   simulationYear,
   type GodEffect,
   type CivMilitary,
@@ -33,10 +34,14 @@ type Props = {
   onLeader: () => void;
   /** Opens the war panel. */
   onWar: () => void;
+  /** Opens a people's faith ("Faith ›"). */
+  onFaith: () => void;
+  /** Opens a people's Mandate ("Mandate ›"). */
+  onMandate: () => void;
 };
 
 /** Bottom panel listing the living peoples, how faith in the player develops, and the chronicle. */
-export function CivPanel({ sim, onClose, onDiplomacy, onGovernment, onLeader, onWar }: Props) {
+export function CivPanel({ sim, onClose, onDiplomacy, onGovernment, onLeader, onWar, onFaith, onMandate }: Props) {
   // The player's people first, then by size.
   const civs = livingCivilizations(sim).sort(
     (a, b) => Number(b.worshipsPlayer) - Number(a.worshipsPlayer) || b.population - a.population,
@@ -63,13 +68,21 @@ export function CivPanel({ sim, onClose, onDiplomacy, onGovernment, onLeader, on
         <MenuButton label="Government ›" onPress={onGovernment} />
         <MenuButton label="Diplomacy ›" onPress={onDiplomacy} />
         <MenuButton label="War ›" onPress={onWar} />
+        <MenuButton label="Faith ›" onPress={onFaith} />
+        <MenuButton label="Mandate ›" onPress={onMandate} />
       </View>
 
       <ScrollView style={styles.scroll}>
         <TrendChart population={sim.history.population} believers={sim.history.believers} />
 
         {civs.map((civ) => (
-          <CivRow key={civ.id} civ={civ} military={civMilitary(sim, civ.id)} god={peopleEffects(sim, civ.id)} />
+          <CivRow
+            key={civ.id}
+            civ={civ}
+            military={civMilitary(sim, civ.id)}
+            god={peopleEffects(sim, civ.id)}
+            mother={sim.civs[vassalOf(sim, civ.id)]?.name ?? null}
+          />
         ))}
 
         <Text style={styles.section}>Chronicle</Text>
@@ -117,13 +130,15 @@ function TrendChart({ population, believers }: { population: number[]; believers
   );
 }
 
-function CivRow({ civ, military, god }: { civ: Civilization; military: CivMilitary; god: readonly GodEffect[] }) {
+function CivRow({ civ, military, god, mother }: { civ: Civilization; military: CivMilitary; god: readonly GodEffect[]; mother: string | null }) {
   return (
     <View style={styles.civ}>
       <View style={styles.civHeader}>
         <View style={[styles.swatch, { backgroundColor: civ.color }]} />
         <Text style={styles.civName}>{civ.name}</Text>
-        <Text style={[styles.tag, civ.worshipsPlayer && styles.tagHighlight]}>{originText(civ)}</Text>
+        <Text style={[styles.tag, civ.worshipsPlayer && styles.tagHighlight]}>
+          {mother ? `Vassal of the ${mother}` : originText(civ)}
+        </Text>
       </View>
       <Text style={styles.stats}>
         {civ.population} people · {civ.territory} hexes · satisfaction {Math.round(civ.averageSatisfaction)} ·{' '}
