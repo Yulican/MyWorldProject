@@ -493,6 +493,12 @@ export function createReligions(world: World): Religions {
 
 const year = (sim: Simulation) => Math.floor(sim.tick / TICKS_PER_YEAR);
 const lf = (level: number) => (level <= 1 ? RELIGION.level1 : level === 2 ? RELIGION.level2 : RELIGION.level3);
+/**
+ * Whether religion `r` has a god (Requirement Religion 9): only then are its chronicle entries (founding, schism,
+ * a daughter's fade or win, merge, death, a ruler adopting it) important. Step 1: only the player's, religion 0;
+ * step 2 adds the rival gods' religions here.
+ */
+export const hasGod = (r: number): boolean => r === 0;
 const isDaughter = (st: Religions, r: number) => st.parent[r] >= 0 && st.wonBy[r] === 0;
 const isYoung = (sim: Simulation, st: Religions, r: number) => isDaughter(st, r) && year(sim) - st.founded[r] < RELIGION.youngYears;
 
@@ -1262,7 +1268,8 @@ function win(sim: Simulation, r: number, how: number, civ: number, fallback = -1
   const people = civ > 0 ? sim.civs[civ] : null;
   let cell = people && people.capital >= 0 ? people.capital : faithCell(sim, r, -1);
   if (cell < 0) cell = fallback;
-  record(sim, people ? `The ${st.name[r]} becomes the faith of the ${people.name}.` : `The ${st.name[r]} won its freedom.`, cell, true);
+  const important = hasGod(r) || hasGod(st.herMother[r]);
+  record(sim, people ? `The ${st.name[r]} becomes the faith of the ${people.name}.` : `The ${st.name[r]} won its freedom.`, cell, important);
 }
 
 /**
@@ -1449,7 +1456,7 @@ function die(sim: Simulation, r: number): void {
   const daughter = isDaughter(st, r);
   if (daughter) st.stats.dDied++;
   const mother = st.herMother[r];
-  record(sim, daughter ? `The ${st.name[r]} heresy fades.` : `The ${st.name[r]} has died out.`, faithCell(sim, r, st.founderCiv[r]), daughter && mother === 0);
+  record(sim, daughter ? `The ${st.name[r]} heresy fades.` : `The ${st.name[r]} has died out.`, faithCell(sim, r, st.founderCiv[r]), hasGod(r) || (daughter && hasGod(mother)));
 }
 
 function deaths(sim: Simulation): boolean {
@@ -1503,7 +1510,7 @@ function folkFaiths(sim: Simulation): boolean {
     st.stats.folk++;
     st.foundStreak[c] = 0;
     changed = true;
-    record(sim, `A new faith arises among the ${civ.name}: the ${st.name[r]}.`, civ.capital, true);
+    record(sim, `A new faith arises among the ${civ.name}: the ${st.name[r]}.`, civ.capital, hasGod(r));
   }
   return changed;
 }
@@ -1597,7 +1604,7 @@ function splitOff(sim: Simulation, r: number, slot: number, cell: number): void 
   if (r === 0) st.stats.schismsOf0++;
   seedHeresy(sim, r, slot, cell);
   const people = sim.civs[civ];
-  record(sim, `A heresy arises in a settlement of the ${people?.name ?? 'wanderers'}: the ${st.name[slot]}.`, cell, r === 0 || (people?.worshipsPlayer ?? false));
+  record(sim, `A heresy arises in a settlement of the ${people?.name ?? 'wanderers'}: the ${st.name[slot]}.`, cell, hasGod(r));
 }
 
 const seedCells = new Int32Array(1024);
@@ -1701,7 +1708,7 @@ function mergeInto(sim: Simulation, keep: number, lose: number, rng: Rng): void 
   }
   // A daughter of the lost religion is now one of the kept (its heresy goes on against it).
   for (let q = 0; q < MAXR; q++) if (st.alive[q] && st.herMother[q] === lose) st.herMother[q] = keep;
-  record(sim, `The ${st.name[lose]} merged into the ${st.name[keep]}.`, faithCell(sim, keep, st.founderCiv[keep]), true);
+  record(sim, `The ${st.name[lose]} merged into the ${st.name[keep]}.`, faithCell(sim, keep, st.founderCiv[keep]), hasGod(keep) || hasGod(lose));
 }
 
 function merges(sim: Simulation): boolean {
@@ -2005,7 +2012,7 @@ function setLeaderFaith(sim: Simulation, civ: number, r: number, cause: number):
   // A daughter that takes a throne has won (6.1b): by succession or conversion, or as the first faith of a rebel people.
   if (isDaughter(st, r)) win(sim, r, cause === 2 ? 2 : cause === 0 && people?.parentName ? 3 : 1, civ);
   if (cause !== 0 && people) {
-    const important = r === 0 || before === 0 || people.worshipsPlayer;
+    const important = hasGod(r) || hasGod(before);
     record(sim, `The ruler of the ${people.name} adopts the ${st.name[r]}.`, people.capital, important);
   }
 }
@@ -2171,7 +2178,7 @@ export function sparkFaith(sim: Simulation, civ: number): number {
       want--;
     }
   }
-  record(sim, `A new faith arises among the ${people.name}: the ${st.name[r]}.`, people.capital, true);
+  record(sim, `A new faith arises among the ${people.name}: the ${st.name[r]}.`, people.capital, hasGod(r));
   refreshReligions(sim);
   return r;
 }

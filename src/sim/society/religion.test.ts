@@ -19,6 +19,7 @@ import {
   excluded,
   faithCell,
   faithStep,
+  hasGod,
   hasTrait,
   holyRatio,
   kinOf,
@@ -187,7 +188,8 @@ test('a folk faith: a people of 100 or more with 30 % unaffiliated or wavering f
     assert.equal(pop.civ[i], civ.id);
   }
   assert.ok(took >= RELIGION.minBelievers);
-  assert.ok(sim.chronicle.some((e) => e.text.startsWith(`A new faith arises among the ${civ.name}`) && e.important));
+  // A new religion has no god: a silent entry (Requirement Religion 9).
+  assert.ok(sim.chronicle.some((e) => e.text.startsWith(`A new faith arises among the ${civ.name}`) && !e.important));
 });
 
 test('a schism starts in ONE settlement (not a capital): half of the mother\'s believers there take the daughter (faith 0.6), the mother\'s tension −30', () => {
@@ -503,7 +505,7 @@ test('important faith entries point at a hex: a daughter won by rebellion, a rel
   st.faithWar[s] = saved;
   const won = sim.chronicle[sim.chronicle.length - 1];
   assert.equal(won.text, `The ${st.name[d]} won its freedom.`);
-  assert.ok(won.important);
+  assert.equal(won.important, hasGod(st.herMother[d]));
   assert.equal(won.cell, sim.civs[sim.world.owner[cell]]!.capital);
   // The founder people gone: the capital of the people with the most believers, never -1.
   assert.equal(faithCell(sim, 0, 0), faithCell(sim, 0, -1));
@@ -514,4 +516,55 @@ test('important faith entries point at a hex: a daughter won by rebellion, a rel
   // A founder people with a capital comes first.
   const civ = livingCivilizations(sim)[0];
   assert.equal(faithCell(sim, d, civ.id), civ.capital);
+});
+
+test('faith entries are important only when a religion involved has a god (religion 0 in step 1), never because a people worships the player', () => {
+  assert.equal(hasGod(0), true);
+  for (let r = 1; r < MAXR; r++) assert.equal(hasGod(r), false);
+  assert.equal(hasGod(-1), false);
+  const sim = grown();
+  const st = sim.religion;
+  // A heresy of religion 0 is important, one of another religion silent, wherever it starts.
+  const caps = new Set(livingCivilizations(sim).map((c) => c.capital));
+  const seen = new Set<boolean>();
+  for (let c = 0; c < sim.world.cellCount && seen.size < 2; c++) {
+    if (caps.has(c) || sim.cellPop[c] === 0 || sim.world.owner[c] === 0 || st.hexRel[c] === NO_RELIGION) continue;
+    const mother = st.hexRel[c];
+    if (seen.has(mother === 0) || st.cellBel[c * MAXR + mother] < RELIGION.minBelievers) continue;
+    const from = sim.chronicle.length;
+    const d = sunderFaith(sim, c);
+    if (d < 0) break;
+    const e = sim.chronicle.slice(from).find((x) => x.text.startsWith('A heresy arises in a settlement of the '));
+    assert.equal(e?.text, `A heresy arises in a settlement of the ${sim.civs[sim.world.owner[c]]!.name}: the ${st.name[d]}.`);
+    assert.equal(e?.important, mother === 0);
+    seen.add(mother === 0);
+  }
+  assert.ok(seen.has(true), 'a heresy of religion 0');
+  // Covenant of One merging two godless religions: silent; into religion 0: important.
+  const g = sim.gacha;
+  g.charges[Ab.SparkOfANewFaith] = 3;
+  g.charges[Ab.CovenantOfOne] = 3;
+  const peoples = livingCivilizations(sim).sort((a, b) => b.population - a.population);
+  const sparked: number[] = [];
+  for (const civ of peoples) {
+    if (sparked.length === 2) break;
+    if (!canCast(sim, Ab.SparkOfANewFaith, civ.id)) continue;
+    const before = new Set<number>();
+    for (let q = 0; q < MAXR; q++) if (st.alive[q]) before.add(q);
+    const from = sim.chronicle.length;
+    assert.ok(castAbility(sim, Ab.SparkOfANewFaith, civ.id));
+    for (let q = 0; q < MAXR; q++) if (st.alive[q] && !before.has(q)) sparked.push(q);
+    const e = sim.chronicle.slice(from).find((x) => x.text.startsWith('A new faith arises among the '));
+    assert.equal(e?.important, false, 'a new religion has no god');
+  }
+  assert.equal(sparked.length, 2);
+  let from = sim.chronicle.length;
+  assert.ok(castAbility(sim, Ab.CovenantOfOne, sparked[0], sparked[1]));
+  let e = sim.chronicle.slice(from).find((x) => x.text.includes(' merged into the '));
+  assert.equal(e?.important, false);
+  const left = st.alive[sparked[0]] ? sparked[0] : sparked[1];
+  from = sim.chronicle.length;
+  assert.ok(castAbility(sim, Ab.CovenantOfOne, left, 0));
+  e = sim.chronicle.slice(from).find((x) => x.text.includes(' merged into the '));
+  assert.equal(e?.important, true);
 });

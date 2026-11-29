@@ -352,7 +352,7 @@ test('a people of 100 lacking a luxury good settles a free deposit of it nearby'
   assert.ok(sim.world.deposit[cell] !== 0);
 });
 
-test('only founding, new peoples, uprisings, secessions, vanished peoples, game end, first contact, closed borders, wars, peace, alliances, new leaders, new faiths, merges, the Mandate\'s countdowns and vassals are important', () => {
+test('only founding, new peoples, uprisings, secessions, vanished peoples, game end, first contact, closed borders, wars, peace, alliances, new leaders, faith entries of a religion with a god, the Mandate\'s countdowns and vassals are important', () => {
   const important = [
     / They pray to you\.$/,
     /^A new people, /,
@@ -374,17 +374,13 @@ test('only founding, new peoples, uprisings, secessions, vanished peoples, game 
     / formed an alliance\.$/,
     / now leads the /,
     // Religion (Requirement Religion 9) and the Mandate (Mandat 9).
-    /^A new faith arises among the /,
-    / merged into the /,
-    / becomes the faith of the /,
-    / won its freedom\.$/,
     /^Unrest threatens to split the /,
     / and became their vassal\.$/,
     / are no longer vassals of the /,
     / rose against their rulers, /,
   ];
-  // Important only for the player's faith or peoples: a heresy, a heresy that fades, a ruler adopting a faith.
-  const either = [/^A heresy arises in /, / heresy fades\.$/, /^The ruler of the .* adopts the /];
+  // Faith entries: important only when a religion involved has a god (the player's), checked in religion.test.ts.
+  const either = [/^A heresy arises in /, / heresy fades\.$/, /^The ruler of the .* adopts the /, /^A new faith arises among the /, / merged into the /, / becomes the faith of the /, / won its freedom\.$/, / has died out\.$/];
   const seen = { important: 0, silent: 0 };
   for (const seed of [5, 16, 102]) {
     const sim = createSimulation(generateWorld({ seed }));
