@@ -168,6 +168,25 @@ test('a save from before dynamic biomes (world version 1) starts a new world wit
   assert.equal(slot.bytes, old, 'the old save stays in place');
 });
 
+test('a save from before religions and the Mandate (version 2) starts a new world with the message', async () => {
+  const { SAVE_VERSION } = await import('../sim');
+  assert.equal(SAVE_VERSION, 3);
+  resetSaveGame();
+  const slot = memorySlot();
+  startSaveGame(slot, { timerless: true });
+  const save = saveFromMenu();
+  finishSlicedSaveNow();
+  assert.ok(await save);
+  const old = slot.bytes!.slice();
+  new DataView(old.buffer).setUint32(4, 2, true);
+  slot.bytes = old;
+  resetSaveGame();
+  assert.doesNotThrow(() => startSaveGame(slot, { timerless: true }));
+  assert.ok(getGameState().sim);
+  assert.equal(getSaveState().message, 'Saved world could not be loaded. A new world was started.');
+  assert.equal(getSaveState().saved, null);
+});
+
 test('after New World the first autosave asks; "Keep old save" turns autosave off until a manual Save', async () => {
   resetSaveGame();
   const slot = memorySlot();

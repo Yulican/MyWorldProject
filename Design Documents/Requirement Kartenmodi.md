@@ -120,3 +120,10 @@ Neuer Modus **„Faith“** mit Untermodi „Religions“ (Farbe je Religion, Sc
 ## Nachtrag: Mandat (Entwurf, Runde 2)
 
 Neuer Modus **„Loyalty“** (siehe Tabelle Runde 2); der „May rebel“-Marker im Modus „Satisfaction“ (Wert < 0) entfällt, weil die Stärkeprüfung entfällt (`Requirement Mandat.md` §9). Vasallengrenzen (äußere Linie in der Farbe des Mutterlands) betreffen die politische Karte. Benchmark `modes` bekommt „Loyalty“; Buckets aus `tools/modeBucketStats.ts`.
+
+## Umsetzung Faith und Loyalty (App, Startwerte, Nutzer bestätigt noch)
+
+- **Faith · Religions:** 16 Farben (Religion 0 Gold), je 3 Schattierungen nach dem Anteil der stärksten Religion im Hexfeld (unter 40 %, 40–70 %, ab 70 %); keine Zahlen. **Faith · Your faith:** Anteil der Religion 0, 8 Stufen (untere Grenzen 5, 15, 30, 45, 60, 75, 90), Zahl in Prozent.
+- **Loyalty:** 8 Stufen mit den unteren Grenzen 10, 25, 35, **45**, 65, 80, 90 (an die Schwelle 45 angepasst: die vier Rottöne enden bei 45), Zahl im Hexfeld, roter Rand bei unruhigen Siedlungen (`restless`), weißer Ring um die Außenkante eines Blocks im Countdown. Der „May rebel“-Rand im Modus Satisfaction ist entfallen.
+- **Vasallen:** eigene Grenzlinie weiter innen, äußere Linie in der Farbe des Mutterlands, zur Grenze des Mutterlands nur gestrichelt in dessen Farbe (alle Modi).
+- Benchmark: `modes` wechselt jetzt alle 5 Wischer (14 Modi und Untermodi); neues Szenario `faiths` (16 Religionen, Vasallen, Countdowns; Faith · Religions, Loyalty, Political je 27 Wischer). Eimergrenzen noch nicht mit `tools/modeBucketStats.ts` gemessen.

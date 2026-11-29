@@ -21,11 +21,13 @@
  * where the autosave runs over and over during the swipes, and the
  * save is loaded back once per world while the map rests (benchSaves.ts),
  * and where the map mode goes through all modes and sub-modes during the
- * swipes (colors and numbers in the tiles; modeCycle.ts). All other
- * scenarios run in the Political mode.
+ * swipes (colors and numbers in the tiles; modeCycle.ts), and where all 16
+ * religion slots are taken, the largest realms have vassals and countdowns
+ * run, shown in the Faith, Loyalty and Political modes (spreadFaiths.ts).
+ * All other scenarios run in the Political mode.
  */
 export const SCENARIOS: Record<
-  'young' | 'aged' | 'cities' | 'unrest' | 'trade' | 'diplomacy' | 'government' | 'war' | 'gacha' | 'save' | 'modes',
+  'young' | 'aged' | 'cities' | 'unrest' | 'trade' | 'diplomacy' | 'government' | 'war' | 'gacha' | 'save' | 'modes' | 'faiths',
   {
     years: number;
     buildings?: boolean;
@@ -37,6 +39,7 @@ export const SCENARIOS: Record<
     gacha?: boolean;
     save?: boolean;
     modes?: boolean;
+    faiths?: boolean;
   }
 > = {
   young: { years: 0 },
@@ -50,6 +53,7 @@ export const SCENARIOS: Record<
   gacha: { years: 300, gacha: true },
   save: { years: 300, save: true },
   modes: { years: 300, modes: true },
+  faiths: { years: 300, faiths: true },
 };
 
 /** The save scenario loads its last save back after this many swipes of each world (while the map rests). */

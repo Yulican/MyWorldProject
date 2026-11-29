@@ -9,6 +9,7 @@ import {
   canCast,
   castAbility,
   checkBiomesFast,
+  MAXR,
   livingCivilizations,
   shiftedBiome,
   type Simulation,
@@ -18,12 +19,15 @@ import type { BenchTick } from '../state/worldStore';
 
 // The "gacha" benchmark scenario (Requirement Gacha 10): the most the god's
 // abilities change on the map at once. On an aged world the setup casts
-// charges of all 25 abilities on targets spread around the map's center,
+// charges of all 31 abilities on targets spread around the map's center,
 // where the benchmark's view swipes: wild fires in forests, great rivers
 // and their lakes, biome shifts both ways, more and fewer building slots
 // (the slot arrays grow), fertile and exhausted soil, droughts and new
 // deposits, every people ability on every people and the leader abilities
-// on every leader. During the swipes, `gachaDuringSwipes` keeps the land
+// on every leader, and the faith abilities (Requirement Religion 8, Mandat 9):
+// heresies sown near the center, a new faith in the largest peoples, a trait
+// given to and taken from every religion, two religions merged, and Decree of
+// Grace on every people with unrest. During the swipes, `gachaDuringSwipes` keeps the land
 // changing: new fires while fewer than MIN_BURNING hexes burn, a biome
 // shift back and forth and now and then a new river, so terrain tiles,
 // fires and ruins are redrawn throughout (only while the map rests, as in the game).
@@ -42,6 +46,8 @@ const SETUP = {
   droughts: 3,
   exhausted: 6,
   veins: 6,
+  sunders: 3,
+  sparks: 2,
   spacing: 3,
 };
 /**
@@ -98,7 +104,7 @@ function castNear(sim: Simulation, order: Int32Array, ability: number, count: nu
   return done;
 }
 
-/** The setup: charges of all 25 abilities cast on spread targets (see above). */
+/** The setup: charges of all 31 abilities cast on spread targets (see above). */
 export function castGacha(sim: Simulation): void {
   const order = byCenter(sim);
   castNear(sim, order, Ab.WildFire, SETUP.fires, SETUP.spacing + 1);
@@ -116,17 +122,37 @@ export function castGacha(sim: Simulation): void {
     cast(sim, Ab.WideFoundations, c);
     if (settled++ % 3 === 0) cast(sim, Ab.CrampedGround, c);
   }
+  // Faiths: heresies near the center, a new faith in the largest peoples (as long as there is a free religion slot).
+  castNear(sim, order, Ab.SunderTheFaith, SETUP.sunders, SETUP.spacing + 1);
+  const peoples = livingCivilizations(sim).sort((a, b) => b.population - a.population);
+  for (let i = 0, sparked = 0; i < peoples.length && sparked < SETUP.sparks; i++) if (cast(sim, Ab.SparkOfANewFaith, peoples[i].id)) sparked++;
+  castOnReligions(sim);
   // Every people and leader ability on every people (as far as the effect list and the leaders allow).
   for (const civ of livingCivilizations(sim)) {
     for (let a = 0; a < ABILITY_COUNT; a++) {
       const kind = ABILITIES[a].target;
-      if (kind === TargetKind.Hex || a === Ab.BrittleCrown) continue;
+      if (kind === TargetKind.Hex || kind === TargetKind.Religion || a === Ab.BrittleCrown || a === Ab.SparkOfANewFaith) continue;
       cast(sim, a, civ.id);
       // A second trait from the god on top.
       if (a === Ab.GiftOfTrait) cast(sim, a, civ.id);
     }
   }
   sim.snapshotVersion++;
+}
+
+/** Lost Doctrine and Blessed Doctrine on every religion, then Covenant of One on the two smallest besides yours. */
+export function castOnReligions(sim: Simulation): void {
+  const st = sim.religion;
+  for (let r = 0; r < MAXR; r++) {
+    if (!st.alive[r]) continue;
+    // Taken first, so the trait the god gives stays.
+    cast(sim, Ab.LostDoctrine, r);
+    cast(sim, Ab.BlessedDoctrine, r);
+  }
+  const small: number[] = [];
+  for (let r = 1; r < MAXR; r++) if (st.alive[r]) small.push(r);
+  small.sort((a, b) => st.total[a] - st.total[b] || a - b);
+  if (small.length >= 2) cast(sim, Ab.CovenantOfOne, small[1], small[0]);
 }
 
 /**

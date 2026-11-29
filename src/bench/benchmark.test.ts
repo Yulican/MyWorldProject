@@ -277,7 +277,14 @@ test('the gacha scenario casts all kinds of abilities and keeps the land changin
   const biomes = sim.world.biome.slice();
   const rivers = sim.world.riverFlow.slice();
   const slots = sim.economy.half;
+  const st = sim.religion;
+  const schisms = st.stats.schism;
+  const merged = st.stats.merged;
   castGacha(sim);
+  // The faith abilities (Requirement Religion 8): heresies sown, traits by the god, two religions merged.
+  assert.ok(st.stats.schism > schisms || st.stats.spark > 0, 'a heresy was sown or a new faith sparked');
+  assert.ok(st.traitGod.some((g) => g === 1), 'a trait given by the god');
+  assert.ok(st.stats.merged > merged, 'Covenant of One merged two religions');
   assert.ok(sim.gacha.fireCount > 0, 'fires burn');
   assert.ok(sim.gacha.landTotal > 0, 'the land changed');
   let shifted = 0;
@@ -316,3 +323,30 @@ test('the gacha scenario casts all kinds of abilities and keeps the land changin
   assert.ok(sim.gacha.landTotal - before > 50, 'the land keeps changing');
   assert.ok(natural > 0, `biomes change naturally, accelerated (${natural})`);
 });
+
+test('the faiths scenario fills the religion slots and puts vassals and countdowns on the map', async () => {
+  const { BLOCS, MAXR, createSimulation, generateWorld, stepSimulation, TICKS_PER_YEAR } = await import('../sim');
+  const { spreadFaiths, faithModeForSwipe, FAITH_MODES } = await import('./spreadFaiths');
+  const sim = createSimulation(generateWorld({ seed: 5 }));
+  // Aged as the scenario is (300 years): realms large enough for vassals and countdowns.
+  for (let t = 0; t < 300 * TICKS_PER_YEAR; t++) stepSimulation(sim);
+  const st = sim.religion;
+  const before = st.alive.reduce((n, a) => n + a, 0);
+  spreadFaiths(sim);
+  const alive = st.alive.reduce((n, a) => n + a, 0);
+  let vassals = 0;
+  for (let c = 1; c < sim.civs.length; c++) if (sim.civs[c] && sim.mandate.vassalOf[c] > 0) vassals++;
+  let countdowns = 0;
+  for (let k = 0; k < BLOCS; k++) countdowns += sim.mandate.blocActive[k];
+  let ringed = 0;
+  for (let c = 0; c < sim.world.cellCount; c++) if (sim.mandate.blocId[c] >= 0 && sim.mandate.blocActive[sim.mandate.blocId[c]]) ringed++;
+  assert.ok(alive > before + 2 && alive <= MAXR, `religions alive ${before} → ${alive}`);
+  assert.ok(vassals > 0, `vassals ${vassals}`);
+  assert.ok(countdowns > 0 && ringed > 1, `countdowns ${countdowns}, settlements in them ${ringed}`);
+  assert.equal(SCENARIOS.faiths.faiths, true);
+  assert.equal(scenarioFromUrl('myworld://benchmark?scenario=faiths'), 'faiths');
+  const shown = new Set<number>();
+  for (let i = 0; i < DIRECTION_COUNT_SWIPES; i++) shown.add(faithModeForSwipe(i).id);
+  assert.equal(shown.size, FAITH_MODES.length, 'Faith, Loyalty and Political within a world');
+});
+const DIRECTION_COUNT_SWIPES = 80;

@@ -15,6 +15,7 @@ import { openTrade } from './openTrade';
 import { declareWarsEverywhere } from './declareWars';
 import { empowerGovernment } from './empowerGovernment';
 import { openDiplomacy } from './openDiplomacy';
+import { FAITH_MODE_EVERY, faithModeForSwipe, spreadFaiths } from './spreadFaiths';
 import { stirUnrest } from './stirUnrest';
 import {
   BENCHMARK,
@@ -85,7 +86,9 @@ export function useBenchmark(controller: { current: MapController | null }) {
                   ? declareWarsEverywhere
                   : setup.gacha
                     ? castGacha
-                    : undefined;
+                    : setup.faiths
+                      ? spreadFaiths
+                      : undefined;
       advanceYears(setup.years, prepare);
       setStatus({ running: true, scenario, world, swipe: 0, failed: results.filter((r) => !r.pass).length });
       await delay(WORLD_SETTLE_MS);
@@ -93,6 +96,8 @@ export function useBenchmark(controller: { current: MapController | null }) {
       if (!map) throw new Error('Benchmark: the map is not ready.');
       // The modes scenario starts in its first mode (a new world is in Political), before zooming in.
       if (setup.modes) setMapMode(modeForSwipe(0));
+      // The faiths scenario starts in Faith · Religions (then Loyalty, then Political, spreadFaiths.ts).
+      if (setup.faiths) setMapMode(faithModeForSwipe(0));
       map.zoomToCenter(BENCHMARK.zoom);
       await delay(ZOOM_SETTLE_MS);
       await map.swipe(plan[0]);
@@ -115,6 +120,7 @@ export function useBenchmark(controller: { current: MapController | null }) {
         }
         // The modes scenario: the next mode between two swipes; its tiles are redrawn while the map rests.
         if (setup.modes && i > 0 && i % MODE_SWITCH_EVERY === 0) setMapMode(modeForSwipe(i));
+        if (setup.faiths && i > 0 && i % FAITH_MODE_EVERY === 0) setMapMode(faithModeForSwipe(i));
         await delay(PAUSE_MS);
         const before = { ...perfEvents, ...gcStats() };
         const swipeStart = performance.now();
