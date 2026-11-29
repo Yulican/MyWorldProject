@@ -1,16 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DEPOSITS, SUPPLY_KINDS, createSimulation, generateWorld, stepSimulation, TICKS_PER_YEAR } from '../sim';
+import { DEPOSITS, MAXR, NO_RELIGION, SUPPLY_KINDS, createSimulation, generateWorld, stepSimulation, TICKS_PER_YEAR } from '../sim';
 import { MODE_SWITCH_EVERY, modeCycle, modeForSwipe } from '../bench/modeCycle';
 import { BENCHMARK, DIRECTIONS } from '../bench/benchmark';
 import {
   FERTILITY_EDGES,
   GLYPHS,
+  LOYALTY_EDGES,
+  MARK_BLOC,
   MARK_LABEL,
   MARK_REBEL,
   MODES,
   MapModeId,
+  OWN_FAITH_EDGES,
   POLITICAL,
+  RELIGION_SHADES,
+  RELIGION_SHARE_EDGES,
   POPULATION_EDGES,
   SATISFACTION_EDGES,
   SUPPLY_EDGES,
@@ -41,6 +46,11 @@ test('values fall into buckets by their lower edges', () => {
 test('every mode has one color per bucket, 8 to 12 buckets', () => {
   for (const mode of allModes()) {
     if (mode.id === MapModeId.Political || mode.id === MapModeId.Deposits) continue;
+    if (mode.id === MapModeId.Faith && mode.sub === 0) {
+      // One color per religion slot and shade.
+      assert.equal(modeColors(mode).length, MAXR * RELIGION_SHADES);
+      continue;
+    }
     const colors = modeColors(mode);
     const edges =
       mode.id === MapModeId.Satisfaction
@@ -49,7 +59,11 @@ test('every mode has one color per bucket, 8 to 12 buckets', () => {
           ? POPULATION_EDGES
           : mode.id === MapModeId.Supply
             ? SUPPLY_EDGES
-            : FERTILITY_EDGES[mode.sub];
+            : mode.id === MapModeId.Faith
+              ? OWN_FAITH_EDGES
+              : mode.id === MapModeId.Loyalty
+                ? LOYALTY_EDGES
+                : FERTILITY_EDGES[mode.sub];
     assert.equal(colors.length, edges.length + 1, modeKey(mode));
     assert.ok(colors.length >= 8 && colors.length <= 12, modeKey(mode));
     assert.equal(modeLegend(mode)!.entries.length, colors.length);
@@ -97,8 +111,7 @@ test('the buffer holds buckets, numbers and rebel marks of the settlements', () 
     settled++;
     assert.equal(data.label[c], Math.round(sim.satisfaction[c]));
     assert.equal(data.bucket[c], bucketOf(sim.satisfaction[c], SATISFACTION_EDGES) + 1);
-    const owner = sim.world.owner[c];
-    assert.equal((data.mark[c] & MARK_REBEL) !== 0, sim.satisfaction[c] < 0 && sim.civs[owner]?.capital !== c);
+    assert.equal(data.mark[c] & MARK_REBEL, 0, 'the "may rebel" frame moved to Loyalty');
   }
   assert.ok(settled > 0);
 
@@ -166,4 +179,62 @@ test('the modes scenario goes through every mode and sub-mode, Political last', 
   assert.equal(seen.size, cycle.length, 'all modes within one world');
   assert.deepEqual(modeForSwipe(MODE_SWITCH_EVERY - 1), modeForSwipe(0));
   assert.equal(MODES[modeForSwipe(0).id].key, 'satisfaction');
+});
+
+test('the loyalty buckets turn from red to green at the restless threshold 45', async () => {
+  const { MANDATE } = await import('../sim');
+  assert.equal(MANDATE.threshold, 45);
+  assert.equal(LOYALTY_EDGES[3], MANDATE.threshold);
+  assert.equal(bucketOf(44.9, LOYALTY_EDGES), 3, 'the last red bucket');
+  assert.equal(bucketOf(45, LOYALTY_EDGES), 4, 'the first not restless');
+  assert.equal(modeColors({ id: MapModeId.Loyalty, sub: 0 }).length, LOYALTY_EDGES.length + 1);
+});
+
+test('Faith and Loyalty fill from the religions and the Mandate', () => {
+  const sim = createSimulation(generateWorld({ seed: 7 }));
+  for (let t = 0; t < 80 * TICKS_PER_YEAR && !sim.gameOver; t++) stepSimulation(sim);
+  const data = createModeData();
+  data.id = MapModeId.Faith;
+  data.sub = 0;
+  fillModeData(sim, data);
+  const st = sim.religion;
+  let colored = 0;
+  for (let c = 0; c < sim.world.cellCount; c++) {
+    const r = st.hexRel[c];
+    if (sim.cellPop[c] === 0 || r === NO_RELIGION) {
+      assert.equal(data.bucket[c], 0);
+      continue;
+    }
+    assert.ok(r < MAXR);
+    assert.equal(data.bucket[c], r * RELIGION_SHADES + bucketOf(st.hexShare[c], RELIGION_SHARE_EDGES) + 1);
+    assert.equal(data.mark[c] & MARK_LABEL, 0, 'no numbers for Religions');
+    colored++;
+  }
+  assert.ok(colored > 0);
+
+  data.sub = 1;
+  fillModeData(sim, data);
+  for (let c = 0; c < sim.world.cellCount; c++) {
+    if (sim.cellPop[c] === 0) continue;
+    assert.equal(data.label[c], st.hexOwn[c]);
+    assert.equal(data.bucket[c], bucketOf(st.hexOwn[c], OWN_FAITH_EDGES) + 1);
+  }
+
+  data.id = MapModeId.Loyalty;
+  data.sub = 0;
+  fillModeData(sim, data);
+  const m = sim.mandate;
+  let settled = 0;
+  for (let c = 0; c < sim.world.cellCount; c++) {
+    if (sim.cellPop[c] === 0 || sim.world.owner[c] === 0 || m.loyalty[c] < 0) {
+      assert.equal(data.bucket[c], 0);
+      continue;
+    }
+    settled++;
+    assert.equal(data.label[c], Math.round(m.loyalty[c]));
+    assert.equal((data.mark[c] & MARK_REBEL) !== 0, m.restless[c] === 1);
+    const id = m.blocId[c];
+    assert.equal((data.mark[c] & MARK_BLOC) !== 0, id >= 0 && m.blocActive[id] === 1);
+  }
+  assert.ok(settled > 0);
 });

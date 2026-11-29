@@ -1,5 +1,16 @@
-import { DEPOSITS, RESOURCE_COUNT, Resource, SUPPLY_KINDS, isWaterBiome, type DepositCategory, type Simulation } from '../sim';
-import { DEPOSIT_COLORS, DEPOSIT_KIND_COLORS, FERTILITY_SCALES, POPULATION_SCALE, SATISFACTION_SCALE, SUPPLY_SCALE } from './palette';
+import { DEPOSITS, MAXR, NO_RELIGION, RESOURCE_COUNT, Resource, SUPPLY_KINDS, isWaterBiome, type DepositCategory, type Simulation } from '../sim';
+import {
+  DEPOSIT_COLORS,
+  DEPOSIT_KIND_COLORS,
+  FERTILITY_SCALES,
+  LOYALTY_SCALE,
+  OWN_FAITH_SCALE,
+  POPULATION_SCALE,
+  RELIGION_COLORS,
+  SATISFACTION_SCALE,
+  SUPPLY_SCALE,
+  shadeOf,
+} from './palette';
 
 // Map modes (Requirement Kartenmodi): which value colors the map, its color
 // buckets, the numbers drawn on settlements, and the per-hex buffer the map
@@ -13,6 +24,8 @@ export const MapModeId = {
   Supply: 3,
   Fertility: 4,
   Deposits: 5,
+  Faith: 6,
+  Loyalty: 7,
 } as const;
 
 export type MapMode = { id: number; sub: number };
@@ -57,6 +70,9 @@ export const MODES: readonly ModeInfo[] = [
     labels: false,
   },
   { key: 'deposits', name: 'Deposits', subs: [], fill: false, labels: false },
+  // Round 2 (Requirement Religion 9, Mandat 9). "Religions" draws no numbers (no MARK_LABEL), "Your faith" does.
+  { key: 'faith', name: 'Faith', subs: ['Religions', 'Your faith'], fill: true, labels: true },
+  { key: 'loyalty', name: 'Loyalty', subs: [], fill: true, labels: true },
 ];
 
 // ---------------------------------------------------------------------------
@@ -81,6 +97,19 @@ export const FERTILITY_EDGES: readonly (readonly number[])[] = [
   [5, 10, 20, 30, 50, 70, 90], // Wood (%)
   [10, 15, 20, 30, 50, 70, 90], // Stone (%)
 ];
+/**
+ * Faith · Religions: the strongest religion's share of a hex in 3 shades (below 40 %, 40-70 %, from 70 %);
+ * bucket = religion * 3 + shade + 1.
+ */
+export const RELIGION_SHARE_EDGES = [40, 70] as const;
+export const RELIGION_SHADES = RELIGION_SHARE_EDGES.length + 1;
+/** Faith · Your faith: the share of the player's religion (religion 0) in percent, 8 buckets. */
+export const OWN_FAITH_EDGES = [5, 15, 30, 45, 60, 75, 90] as const;
+/**
+ * Loyalty 0..100 (Requirement Mandat 9): 8 buckets, the four reds end at 45, the threshold below which a
+ * settlement turns restless (at the rebel lever 1; Mandat 2). Capitals are always 100.
+ */
+export const LOYALTY_EDGES = [10, 25, 35, 45, 65, 80, 90] as const;
 /** Deposit categories in legend order (the kinds are listed grouped by them); a deposit's bucket is its id. */
 export const DEPOSIT_ORDER: readonly DepositCategory[] = ['metal', 'mineral', 'bounty', 'mystic'];
 
@@ -105,10 +134,19 @@ export function modeColors(mode: MapMode): readonly string[] {
     case MapModeId.Deposits:
       // Index = deposit id - 1: one color per kind.
       return DEPOSITS.slice(1).map((d) => DEPOSIT_KIND_COLORS[d.name] ?? DEPOSIT_COLORS[d.category]);
+    case MapModeId.Faith:
+      return mode.sub === 0 ? RELIGION_BUCKET_COLORS : OWN_FAITH_SCALE;
+    case MapModeId.Loyalty:
+      return LOYALTY_SCALE;
     default:
       return [];
   }
 }
+
+/** Faith · Religions: index = religion * RELIGION_SHADES + shade. */
+const RELIGION_BUCKET_COLORS: readonly string[] = RELIGION_COLORS.flatMap((c) =>
+  Array.from({ length: RELIGION_SHADES }, (_, k) => shadeOf(c, k, RELIGION_SHADES)),
+);
 
 function modeEdges(mode: MapMode): readonly number[] {
   switch (mode.id) {
@@ -120,6 +158,10 @@ function modeEdges(mode: MapMode): readonly number[] {
       return SUPPLY_EDGES;
     case MapModeId.Fertility:
       return FERTILITY_EDGES[mode.sub] ?? FERTILITY_EDGES[0];
+    case MapModeId.Faith:
+      return mode.sub === 0 ? RELIGION_SHARE_EDGES : OWN_FAITH_EDGES;
+    case MapModeId.Loyalty:
+      return LOYALTY_EDGES;
     default:
       return [];
   }
@@ -153,14 +195,29 @@ export function modeLegend(mode: MapMode): Legend | null {
       ),
     };
   }
+  if (mode.id === MapModeId.Faith && mode.sub === 0) {
+    // One color per religion (yours in gold), shaded by its share of the hex: the shades shown on a sample faith.
+    const shades = Array.from({ length: RELIGION_SHADES }, (_, k) => ({
+      color: colors[RELIGION_SHADES + k],
+      label:
+        k === 0
+          ? `Under ${RELIGION_SHARE_EDGES[0]} %`
+          : k === RELIGION_SHARE_EDGES.length
+            ? `From ${RELIGION_SHARE_EDGES[k - 1]} %`
+            : `${RELIGION_SHARE_EDGES[k - 1]}–${RELIGION_SHARE_EDGES[k]} %`,
+    }));
+    return { title, unit: '% of the hex', entries: [{ color: colors[RELIGION_SHADES - 1], label: 'Your faith' }, ...shades] };
+  }
   const edges = modeEdges(mode);
   const entries = colors.map((color, k) => ({
     color,
     label: k === 0 ? `<${edges[0]}` : String(edges[k - 1]),
   }));
   const unit =
-    mode.id === MapModeId.Satisfaction
+    mode.id === MapModeId.Satisfaction || mode.id === MapModeId.Loyalty
       ? ''
+      : mode.id === MapModeId.Faith
+        ? '% your faith'
       : mode.id === MapModeId.Population
         ? 'people'
         : mode.id === MapModeId.Supply
@@ -206,8 +263,10 @@ export function allModes(): MapMode[] {
 
 /** `mark` bits per hex. */
 export const MARK_LABEL = 1;
-/** Satisfaction < 0, not the capital: may rebel (Requirement Krieg 8): a red frame around the number. */
+/** Loyalty: a restless settlement (Requirement Mandat 2, "May rebel"): a red frame around the number. */
 export const MARK_REBEL = 2;
+/** Loyalty: the settlement belongs to a bloc whose countdown runs (Mandat 4): a ring around the whole bloc. */
+export const MARK_BLOC = 4;
 /** Largest label value kept; labelText shows up to 4 characters. */
 const LABEL_MAX = 999_999;
 
@@ -266,7 +325,6 @@ export function fillModeData(sim: Simulation, data: MapModeData): boolean {
           v = Math.round(sim.satisfaction[c]);
           b = bucketOf(sim.satisfaction[c], edges) + 1;
           m = MARK_LABEL;
-          if (sim.satisfaction[c] < 0 && sim.civs[world.owner[c]]?.capital !== c) m |= MARK_REBEL;
         }
         break;
       case MapModeId.Population:
@@ -296,6 +354,32 @@ export function fillModeData(sim: Simulation, data: MapModeData): boolean {
       case MapModeId.Deposits: {
         const id = world.deposit[c];
         if (id > 0) b = id;
+        break;
+      }
+      case MapModeId.Faith:
+        if (pop > 0) {
+          const st = sim.religion;
+          if (sub === 0) {
+            const r = st.hexRel[c];
+            if (r !== NO_RELIGION && r < MAXR) b = r * RELIGION_SHADES + bucketOf(st.hexShare[c], edges) + 1;
+          } else {
+            v = st.hexOwn[c];
+            b = bucketOf(v, edges) + 1;
+            m = MARK_LABEL;
+          }
+        }
+        break;
+      case MapModeId.Loyalty: {
+        const mandate = sim.mandate;
+        const l = mandate.loyalty[c];
+        if (pop > 0 && world.owner[c] !== 0 && l >= 0) {
+          v = Math.round(l);
+          b = bucketOf(l, edges) + 1;
+          m = MARK_LABEL;
+          if (mandate.restless[c]) m |= MARK_REBEL;
+          const id = mandate.blocId[c];
+          if (id >= 0 && mandate.blocActive[id]) m |= MARK_BLOC;
+        }
         break;
       }
     }

@@ -98,6 +98,62 @@ export const FERTILITY_SCALES: readonly (readonly string[])[] = [
   ['#f5eee2', '#e2d2b1', '#c9b07f', '#a98e57', '#7f8a43', '#5a7a35', '#3b6328', '#22471b'],
   ['#f4f4f4', '#dddddd', '#c3c3c3', '#a7a7a7', '#8a8a8a', '#6d6d6d', '#505050', '#333333'],
 ];
+/**
+ * Faith · Religions (Requirement Religion 9): one color per religion slot (16), the player's religion 0 in gold;
+ * shaded by the religion's share of the hex (shadeOf).
+ */
+export const RELIGION_COLORS: readonly string[] = [
+  '#ffc61a',
+  '#e6194b',
+  '#3cb44b',
+  '#4363d8',
+  '#f58231',
+  '#911eb4',
+  '#42d4f4',
+  '#f032e6',
+  '#bfef45',
+  '#fabed4',
+  '#469990',
+  '#dcbeff',
+  '#9a6324',
+  '#800000',
+  '#aaffc3',
+  '#000075',
+];
+/** Faith · Your faith: the share of the player's religion, 8 buckets from pale to deep gold. */
+export const OWN_FAITH_SCALE: readonly string[] = [
+  '#f7f3e3',
+  '#f3e6b3',
+  '#efd682',
+  '#ebc553',
+  '#e2b12a',
+  '#c9940f',
+  '#a47607',
+  '#7a5603',
+];
+/** Loyalty, 8 buckets: four reds below 45 (restless), then yellow-green to dark green. */
+export const LOYALTY_SCALE: readonly string[] = [
+  '#a50026',
+  '#d73027',
+  '#f46d43',
+  '#fdae61',
+  '#e6f598',
+  '#a6d96a',
+  '#4fae5a',
+  '#006837',
+];
+/** Loyalty: the ring around a bloc whose countdown runs. */
+export const MODE_BLOC_COLOR = '#ffffff';
+
+/** Shade `k` of `count` of a color: the lowest share mixed half with dark gray, the highest the color itself. */
+export function shadeOf(hex: string, k: number, count: number): string {
+  const v = parseInt(hex.slice(1), 16);
+  const t = count > 1 ? 0.5 + (0.5 * k) / (count - 1) : 1;
+  const mix = (ch: number) => Math.round(ch * t + 0x30 * (1 - t));
+  const out = (mix((v >> 16) & 255) << 16) | (mix((v >> 8) & 255) << 8) | mix(v & 255);
+  return `#${out.toString(16).padStart(6, '0')}`;
+}
+
 /** Fill-mode overlays: terrain dimmed to ~50 % (Deposits only lightly), the mode color on top, numbers. */
 export const MODE_DIM = 'rgba(0,0,0,0.5)';
 export const MODE_DIM_LIGHT = 'rgba(0,0,0,0.25)';

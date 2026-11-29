@@ -12,6 +12,7 @@ import {
 import {
   Biome,
   DEPOSITS,
+  DIRECTION_COUNT,
   DIRECTION_OFFSETS,
   hexCenterX,
   hexCenterY,
@@ -26,6 +27,7 @@ import { BuilderSet, keptBuilder, sharedFillPaint, sharedStrokePaint } from './p
 import {
   GLYPH_ADVANCE,
   GLYPHS,
+  MARK_BLOC,
   MARK_LABEL,
   MARK_REBEL,
   MODES,
@@ -38,6 +40,7 @@ import {
 import {
   BIOME_COLORS,
   DEPOSIT_COLORS,
+  MODE_BLOC_COLOR,
   MODE_DIM,
   MODE_DIM_LIGHT,
   MODE_FILL_ALPHA,
@@ -190,6 +193,7 @@ export function renderTile(
     });
     if (info.fill) passes.push((canvas, cells) => drawModeFills(canvas, world, cells, mode));
     else passes.push((canvas, cells) => drawModeDots(canvas, world, cells, mode));
+    if (mode.id === MapModeId.Loyalty) passes.push((canvas, cells) => drawModeBlocs(canvas, world, cells, mode));
     if (info.labels && labels) passes.push((canvas, cells) => drawModeLabels(canvas, world, cells, mode));
   }
   return renderTileWith(world, chunk, chunkCols, pxPerUnit, passes);
@@ -458,6 +462,35 @@ function drawModeFills(canvas: SkCanvas, world: World, cells: Int32Array, mode: 
   );
 }
 
+/** Corner pair (unit offsets) of the hex edge facing each direction (as the territory borders). */
+const EDGE_CORNERS = DIRECTION_OFFSETS.map(([dx, dy]) => {
+  const angle = Math.atan2(dy, dx);
+  return [Math.cos(angle - Math.PI / 6), Math.sin(angle - Math.PI / 6), Math.cos(angle + Math.PI / 6), Math.sin(angle + Math.PI / 6)] as const;
+});
+const blocPath = keptBuilder();
+/** Loyalty: a ring around every bloc whose countdown runs (Mandat 9): its outer edges, slightly inset. */
+function drawModeBlocs(canvas: SkCanvas, world: World, cells: Int32Array, mode: MapModeData) {
+  const ring = blocPath();
+  let any = false;
+  const r = HEX_PX * 0.8;
+  forEachCenter(world, cells, (c, x, y) => {
+    if (!(mode.mark[c] & MARK_BLOC)) return;
+    for (let d = 0; d < DIRECTION_COUNT; d++) {
+      const nb = world.neighbors[c * DIRECTION_COUNT + d];
+      if (nb >= 0 && mode.mark[nb] & MARK_BLOC && world.owner[nb] === world.owner[c]) continue;
+      const [ax, ay, bx, by] = EDGE_CORNERS[d];
+      ring.moveTo(x + ax * r, y + ay * r);
+      ring.lineTo(x + bx * r, y + by * r);
+      any = true;
+    }
+  });
+  if (any) {
+    const path = ring.detach();
+    canvas.drawPath(path, sharedStrokePaint(MODE_LABEL_OUTLINE, HEX_PX * 0.16));
+    canvas.drawPath(path, sharedStrokePaint(MODE_BLOC_COLOR, HEX_PX * 0.08));
+  } else ring.detach();
+}
+
 const modeRimPath = keptBuilder();
 /** Deposits: a large dot in the category's color where the small one is, over lightly dimmed terrain. */
 function drawModeDots(canvas: SkCanvas, world: World, cells: Int32Array, mode: MapModeData) {
@@ -531,4 +564,5 @@ export function drawModeOverview(canvas: SkCanvas, world: World, all: Int32Array
   canvas.drawRect(rect, sharedFillPaint(info.fill ? MODE_DIM : MODE_DIM_LIGHT));
   if (info.fill) drawModeFills(canvas, world, all, mode);
   else drawModeDots(canvas, world, all, mode);
+  if (mode.id === MapModeId.Loyalty) drawModeBlocs(canvas, world, all, mode);
 }

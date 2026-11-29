@@ -61,7 +61,13 @@ const HOLD_MS = 750;
  * cell 1 while besieged.
  * Arrays are reused; only a new world replaces `siege`.
  */
-export const mapWar = { foe: new Uint8Array(256 * 256), siege: new Uint8Array(0), burning: new Uint8Array(0) };
+export const mapWar = {
+  foe: new Uint8Array(256 * 256),
+  siege: new Uint8Array(0),
+  burning: new Uint8Array(0),
+  /** Per people id: the mother of a vassal (Requirement Mandat 7), 0 for none: its borders are drawn double. */
+  vassal: new Uint8Array(256),
+};
 
 /**
  * The map's army markers: `count` armies, each on hex `cell[i]` with the
@@ -150,6 +156,8 @@ function syncMapWar(sim: Simulation) {
   mapWar.siege.set(w.siege);
   // Burning hexes (Wild Fire) come with the same snapshot: the territory tiles draw them.
   mapWar.burning.set(sim.gacha.burning);
+  const mothers = sim.mandate.vassalOf;
+  for (let c = 0; c < mapWar.vassal.length; c++) mapWar.vassal[c] = c < mothers.length && mothers[c] > 0 ? mothers[c] : 0;
   // Benchmark only: siege-frame decoys on real seats of peoples at war (bench/armyDecoys.ts).
   extraArmies?.sieges(sim, mapWar.siege);
 }

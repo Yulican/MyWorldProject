@@ -37,7 +37,7 @@ export function MapModeBar({ mode, onMode }: { mode: MapMode; onMode: (mode: Map
   const legend = modeLegend(mode);
   if (!legend || mode.id === MapModeId.Political) return null;
   const info = MODES[mode.id];
-  const categorical = mode.id === MapModeId.Deposits;
+  const categorical = mode.id === MapModeId.Deposits || (mode.id === MapModeId.Faith && mode.sub === 0);
   return (
     <View style={styles.bar}>
       <View style={styles.barRow}>

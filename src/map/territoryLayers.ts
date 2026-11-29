@@ -48,7 +48,13 @@ const FIRE_CORE = '#ffd23f';
  * opposite sides (allies too), per cell 1 while besieged; and per cell 1
  * while it burns (Wild Fire, Requirement Gacha 7.3), copied with the same snapshot.
  */
-export type MapWar = { readonly foe: Uint8Array; readonly siege: Uint8Array; readonly burning: Uint8Array };
+export type MapWar = {
+  readonly foe: Uint8Array;
+  readonly siege: Uint8Array;
+  readonly burning: Uint8Array;
+  /** Per people id the mother of a vassal (Requirement Mandat 7), 0 none. Optional for callers without vassals. */
+  readonly vassal?: Uint8Array;
+};
 
 /** Whether a map mode fills hexes: territories then lose their tint and their icons are dimmed (Requirement Kartenmodi 3). */
 export function modeDims(mode: MapModeData | undefined): boolean {
@@ -150,6 +156,12 @@ export function territoryTileSignature(
       mix(world.seats[c]);
       const color = colorOf(owner);
       for (let k = 1; k < color.length; k++) mix(color.charCodeAt(k));
+      const mother = war.vassal ? war.vassal[owner] : 0;
+      mix(mother);
+      if (mother) {
+        const outer = colorOf(mother);
+        for (let k = 1; k < outer.length; k++) mix(outer.charCodeAt(k));
+      }
     }
   }
   return h >>> 0;
@@ -216,6 +228,8 @@ const outlinePath = keptBuilder();
 const ruinPath = keptBuilder();
 const anchorPath = keptBuilder();
 const warPath = keptBuilder();
+/** The outer line of a vassal's border, in its mother's color (Requirement Mandat 7), per mother. */
+const vassalPaths = new BuilderSet<number>();
 const seatFlagPath = keptBuilder();
 const polePath = keptBuilder();
 const capitalFlagPath = keptBuilder();
@@ -288,7 +302,10 @@ function drawTerritory(
     // Border on every edge towards a hex that isn't ours, slightly inset so
     // two neighboring civilizations both show their line; dashed where we
     // opened our borders to them.
-    const r = HEX_PX * 0.88;
+    // A vassal: its own line further in, the outer line in the mother's color; towards the mother only dashed in hers.
+    const mother = war.vassal ? war.vassal[owner] : 0;
+    const r = HEX_PX * (mother ? 0.8 : 0.88);
+    const rOut = HEX_PX * 0.93;
     const open = openEdges(world, c, owner);
     const hostile = warEdges(world, c, owner, war);
     for (let d = 0; d < DIRECTION_COUNT; d++) {
@@ -306,6 +323,23 @@ function drawTerritory(
         }
         wars++;
         continue;
+      }
+      if (mother) {
+        const toMother = nb >= 0 && world.owner[nb] === mother;
+        const outer = pathFor(vassalPaths, mother);
+        const ox = x + ax * rOut;
+        const oy = y + ay * rOut;
+        const odx = (bx - ax) * rOut;
+        const ody = (by - ay) * rOut;
+        if (toMother) {
+          for (let k = 0; k < DASHES.length; k += 2) {
+            outer.moveTo(ox + odx * DASHES[k], oy + ody * DASHES[k]);
+            outer.lineTo(ox + odx * DASHES[k + 1], oy + ody * DASHES[k + 1]);
+          }
+          continue;
+        }
+        outer.moveTo(ox, oy);
+        outer.lineTo(ox + odx, oy + ody);
       }
       const border = pathFor(borders, owner);
       if (open & (1 << d)) {
@@ -346,6 +380,7 @@ function drawTerritory(
   tints.drawAll((civ, path) => canvas.drawPath(path.detach(), sharedFillPaint(withAlpha(colorOf(civ), 0.28))));
   canvas.drawPath(roads.detach(), sharedStrokePaint(dimmed ? ROAD_DIM : ROAD_COLOR, HEX_PX * 0.1));
   borders.drawAll((civ, path) => canvas.drawPath(path.detach(), sharedStrokePaint(colorOf(civ), HEX_PX * 0.12)));
+  vassalPaths.drawAll((civ, path) => canvas.drawPath(path.detach(), sharedStrokePaint(colorOf(civ), HEX_PX * 0.08)));
   if (wars > 0) canvas.drawPath(warLines.detach(), sharedStrokePaint(WAR_COLOR, HEX_PX * 0.14));
   canvas.drawPath(rim.detach(), sharedFillPaint(dimmed ? RIM_DIM : '#1b1b1b'));
   canvas.drawPath(ruins.detach(), sharedFillPaint(dimmed ? RUIN_DIM : RUIN_COLOR));

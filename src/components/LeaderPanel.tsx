@@ -117,6 +117,10 @@ function LeaderBlock({ leader, people }: { leader: LeaderInfo; people: string })
         {leader.connection !== 0 && ` · connection to a seat ${signed(leader.connection)}`}
         <Text style={styles.muted}>{'  '}the part “Leader” in every settlement</Text>
       </Text>
+      <Text style={styles.line}>
+        Faith: {leader.faith >= 0 ? `the ${leader.faithName}` : 'none'}
+        <Text style={styles.muted}>{'  '}the state faith of the {people}</Text>
+      </Text>
 
       <Text style={styles.section}>
         Traits ({natural} of {MAX_TRAITS}

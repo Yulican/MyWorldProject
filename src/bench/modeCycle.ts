@@ -6,8 +6,8 @@ import { MapModeId, allModes, type MapMode } from '../map/mapModes';
 // redrawn once it rests, as in the game). Political comes last, then the cycle
 // starts over.
 
-/** Swipes per mode: 11 modes and sub-modes x 7 = 77 of the 80 swipes, the last ones start the cycle again. */
-export const MODE_SWITCH_EVERY = 7;
+/** Swipes per mode: 14 modes and sub-modes x 5 = 70 of the 80 swipes, the last ones start the cycle again. */
+export const MODE_SWITCH_EVERY = 5;
 
 /** Every mode other than Political in list order, then Political. */
 export function modeCycle(): MapMode[] {
