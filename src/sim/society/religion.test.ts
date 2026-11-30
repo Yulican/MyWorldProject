@@ -19,7 +19,6 @@ import {
   excluded,
   faithCell,
   faithStep,
-  hasGod,
   hasTrait,
   holyRatio,
   kinOf,
@@ -31,6 +30,7 @@ import {
   sunderFaith,
   traitCount,
 } from './religion';
+import { hasGod } from './gods';
 import { civFaith, hexFaith, religionsOf } from './religionInfo';
 import { TICKS_PER_YEAR, createSimulation, livingCivilizations, stepSimulation, stepSimulationPart, type Simulation } from './simulation';
 
@@ -217,7 +217,8 @@ test('a schism starts in ONE settlement (not a capital): half of the mother\'s b
   const st = sim.religion;
   assert.ok(most >= 2, 'a religion in two peoples');
   const saved = { ...RELIGION };
-  RELIGION.schismBase = 1;
+  // Certain, whatever the religion's schism factor (Syncretic Spirit halves it).
+  RELIGION.schismBase = 100;
   RELIGION.schismCap = 1;
   // No other schism, merge or death this year.
   for (let q = 0; q < MAXR; q++) if (q !== r) st.rSchism[q] = 0;
@@ -236,7 +237,8 @@ test('a schism starts in ONE settlement (not a capital): half of the mother\'s b
   let d = -1;
   for (let q = 0; q < MAXR; q++) if (st.alive[q] && st.parent[q] === r && st.founded[q] === Math.floor(sim.tick / TICKS_PER_YEAR)) d = q;
   assert.ok(d >= 0, 'the daughter');
-  assert.ok(st.tension[r] <= 80 - RELIGION.tensionDrop + 5);
+  // 80 plus this year's rise (wars between its peoples, stories; at most 100), then the drop.
+  assert.ok(st.tension[r] <= 100 - RELIGION.tensionDrop);
   assert.ok(sim.chronicle.some((e) => e.text.startsWith('A heresy arises in a settlement of the ')));
   // Its believers: in one settlement and its neighbors, never a capital, at faith 0.6, all former believers of the mother.
   const cells = new Set<number>();
@@ -479,7 +481,7 @@ test('what the app reads: the Faiths panel, a people\'s faith, a hex\'s faith', 
   const h = hexFaith(sim, civ.capital)!;
   assert.ok(h.religions.length >= 1);
   assert.equal(sim.religion.hexRel[civ.capital], h.religions[0].religion);
-  assert.equal(TRAIT_COUNT, 24);
+  assert.equal(TRAIT_COUNT, 38);
 });
 
 test('important faith entries point at a hex: a daughter won by rebellion, a religion without its founder people (Go to)', () => {
@@ -505,7 +507,7 @@ test('important faith entries point at a hex: a daughter won by rebellion, a rel
   st.faithWar[s] = saved;
   const won = sim.chronicle[sim.chronicle.length - 1];
   assert.equal(won.text, `The ${st.name[d]} won its freedom.`);
-  assert.equal(won.important, hasGod(st.herMother[d]));
+  assert.equal(won.important, hasGod(sim, st.herMother[d]));
   assert.equal(won.cell, sim.civs[sim.world.owner[cell]]!.capital);
   // The founder people gone: the capital of the people with the most believers, never -1.
   assert.equal(faithCell(sim, 0, 0), faithCell(sim, 0, -1));
@@ -518,12 +520,13 @@ test('important faith entries point at a hex: a daughter won by rebellion, a rel
   assert.equal(faithCell(sim, d, civ.id), civ.capital);
 });
 
-test('faith entries are important only when a religion involved has a god (religion 0 in step 1), never because a people worships the player', () => {
-  assert.equal(hasGod(0), true);
-  for (let r = 1; r < MAXR; r++) assert.equal(hasGod(r), false);
-  assert.equal(hasGod(-1), false);
+test('faith entries are important only when a religion involved has a god (religion 0 or a rival god), never because a people worships the player', () => {
   const sim = grown();
   const st = sim.religion;
+  assert.equal(hasGod(sim, 0), true);
+  for (let r = 1; r < MAXR; r++) assert.equal(hasGod(sim, r), sim.gods.alive[r] === 1);
+  assert.equal(hasGod(sim, -1), false);
+  assert.equal(hasGod(sim, NO_RELIGION), false);
   // A heresy of religion 0 is important, one of another religion silent, wherever it starts.
   const caps = new Set(livingCivilizations(sim).map((c) => c.capital));
   const seen = new Set<boolean>();
@@ -536,7 +539,7 @@ test('faith entries are important only when a religion involved has a god (relig
     if (d < 0) break;
     const e = sim.chronicle.slice(from).find((x) => x.text.startsWith('A heresy arises in a settlement of the '));
     assert.equal(e?.text, `A heresy arises in a settlement of the ${sim.civs[sim.world.owner[c]]!.name}: the ${st.name[d]}.`);
-    assert.equal(e?.important, mother === 0);
+    assert.equal(e?.important, hasGod(sim, mother));
     seen.add(mother === 0);
   }
   assert.ok(seen.has(true), 'a heresy of religion 0');

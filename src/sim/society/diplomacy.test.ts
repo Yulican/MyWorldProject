@@ -241,7 +241,7 @@ test('diplomacy keeps the history the same for the same seed', () => {
 test('the simulation uses the same trust and danger the diplomacy panel explains', () => {
   // The first of these worlds whose peoples know each other at year 160 (with religions, Faith in trust among the terms).
   let pairs = 0;
-  for (const seed of [25, 16, 4, 7]) {
+  for (const seed of [25, 16, 4, 7, 12, 6]) {
     if (pairs > 0) break;
     const sim = createSimulation(generateWorld({ seed }));
     runYears(sim, 160);

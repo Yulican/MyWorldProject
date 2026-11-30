@@ -170,7 +170,7 @@ test('a save from before dynamic biomes (world version 1) starts a new world wit
 
 test('a save from before religions and the Mandate (version 2) starts a new world with the message', async () => {
   const { SAVE_VERSION } = await import('../sim');
-  assert.equal(SAVE_VERSION, 3);
+  assert.ok(SAVE_VERSION >= 3);
   resetSaveGame();
   const slot = memorySlot();
   startSaveGame(slot, { timerless: true });

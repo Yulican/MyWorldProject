@@ -7,7 +7,7 @@ import { MAXR, heresyFactor, markFaithRebellion, stateFaith, within } from './re
 import { REBEL_CHECK, inRebellion, measureCells, prepareRebellionCells } from './rebellion';
 import { changeCiv, foundCivilization, mostPopulousCell, record, type Simulation } from './simulation';
 import { startRebelWar } from './war';
-import { STEP2, proto } from './step2';
+import { probe } from './religionProbe';
 
 // The Mandate ("Design Documents/Requirement Mandat.md", frozen set "ab"): loyalty per settlement (reach, satisfaction,
 // faith/Heresy with the neighbors' gradient, the realm's legitimacy, garrison, grace, reconciliation), legitimacy per
@@ -347,10 +347,12 @@ function updateLoyalty(sim: Simulation): void {
     const legit = m.legit[o];
     const rawT = MANDATE.base + reach + sat + faith + legit + garrisonValue(sim, c) + m.rec[c] + m.grace[c];
     const T = Math.max(0, Math.min(100, rawT));
-    const ps = proto(sim).stats;
-    ps.loyaltyYears++;
-    if (rawT < 0) ps.loyaltyLow++;
-    else if (rawT > 100) ps.loyaltyHigh++;
+    const p = probe.on;
+    if (p !== null) {
+      p.loyaltyYears++;
+      if (rawT < 0) p.loyaltyLow++;
+      else if (rawT > 100) p.loyaltyHigh++;
+    }
     m.parts[c * 4] = reach;
     m.parts[c * 4 + 1] = sat;
     m.parts[c * 4 + 2] = faith;
@@ -506,14 +508,6 @@ function endBloc(sim: Simulation, id: number, b: Bloc, civ: number, wK: number):
   const wA = isVassal ? 0 : MANDATE.wAutonomy * (1 + Math.max(0, legit) / MANDATE.wLegit + strong);
   const state = stateFaith(sim, civ);
   const daughter = faithBloc ? blocDaughter(sim, b.cells, state) : -1;
-  if (STEP2.cap > 0) {
-    let living = 0;
-    for (const c of sim.civs) if (c) living++;
-    if (living >= STEP2.cap) {
-      reconcile(sim, b.cells, civ);
-      return;
-    }
-  }
   if (m.rng() * (wU + wA) < wU) {
     // Independence: the rebel war (rebellion.ts, war.ts), over faith when Heresy is the worst part.
     if (!prepareRebellionCells(sim, civ, b.cells)) {
@@ -616,7 +610,6 @@ function freeVassal(sim: Simulation, v: number, peaceful: boolean): void {
   addMood(sim.diplomacy, v, mother, 'Our former rulers', MANDATE.leaveTrust, sim.tick);
   sim.war.truce[mother * PAIRS + v] = sim.tick + MANDATE.vassalTruce * TICKS_PER_YEAR;
   sim.war.truce[v * PAIRS + mother] = sim.tick + MANDATE.vassalTruce * TICKS_PER_YEAR;
-  if (STEP2.t2 > 0) proto(sim).noUntil[v] = proto(sim).noUntil[mother] = year(sim) + STEP2.t2;
   record(sim, `The ${sim.civs[v]!.name} are no longer vassals of the ${sim.civs[mother]!.name}.`, sim.civs[v]!.capital, true);
 }
 
@@ -715,7 +708,6 @@ export function mandateRealm(sim: Simulation, civ: number): void {
       const heavy = b.wB > MANDATE.ratio * wK;
       if (id < 0) {
         if (!big || !heavy) continue;
-        if (STEP2.t2 > 0 && y < proto(sim).noUntil[civ]) continue;
         for (let k = 0; k < BLOCS && id < 0; k++) if (!m.blocActive[k]) id = k;
         if (id < 0) continue;
         m.blocActive[id] = 1;

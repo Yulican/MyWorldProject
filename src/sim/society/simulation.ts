@@ -73,8 +73,8 @@ import {
   updateDiplomacy,
   type Diplomacy,
 } from './diplomacy';
-import { advanceRivals, rivalYear } from './gods';
-import { STEP2, nowMs, proto } from './step2';
+import { advanceRivals, createGods, rivalYear, type Gods } from './gods';
+import { probe } from './religionProbe';
 import { addedInhabitant, createReligions, faithStep, initReligions, religionYearStep, resetFaithCiv, type Religions } from './religion';
 import { createMandate, resetMandateCiv, type Mandate } from './mandate';
 import { allocateSlot, createPopulation, releaseSlot, type Population } from './population';
@@ -230,6 +230,8 @@ export type Simulation = {
   war: WarState;
   /** The player's Faith, pulls and charges, and the god's layer of effects (see gacha.ts). */
   gacha: Gacha;
+  /** Rival gods (Requirement Religion 12): per religion slot, gods.ts. */
+  gods: Gods;
   /** Dynamic biomes: pinned hexes, climax, trend, overgrazing, the random numbers "biome" (see biomes.ts). */
   biomes: Biomes;
   /** Religions, their traits and believers, the lever layer "Glaube", Creed, Faith in trust, holy wars (see religion.ts). */
@@ -301,6 +303,7 @@ export function createSimulation(world: World): Simulation {
     leaders: createLeaders(world.seed),
     war: createWar(world.seed, n),
     gacha: createGacha(world.seed, n),
+    gods: createGods(world),
     biomes: createBiomes(world),
     religion: createReligions(world),
     mandate: createMandate(world),
@@ -409,8 +412,8 @@ export function stepSimulationPart(sim: Simulation): boolean {
       advanceBiomes(sim);
       // Charges cast while the last tick ran in parts take effect now (gacha.ts).
       startGodTick(sim);
-      // Religion step 2 (C): the rival gods' year, the week after the religions' count.
-      if (STEP2.c && sim.tick % TICKS_PER_YEAR === 1) rivalYear(sim);
+      // The rival gods' year (Requirement Religion 12), the week after the religions' count (gods.ts).
+      if (sim.tick % TICKS_PER_YEAR === 1) rivalYear(sim);
       const { pop } = sim;
       const end = pop.end;
       for (let i = sim.tick % TICKS_PER_YEAR; i < end; i += TICKS_PER_YEAR) {
@@ -419,7 +422,7 @@ export function stepSimulationPart(sim: Simulation): boolean {
       sim.tick++;
       // Faith from the believers, the god's effects that end, the fires.
       advanceGod(sim);
-      if (STEP2.c) advanceRivals(sim);
+      advanceRivals(sim);
       // The peoples' year's end gets a part of its own.
       if (sim.tick % TICKS_PER_YEAR === 0) {
         sim.part = TickPart.YearEnd;
@@ -524,9 +527,10 @@ export function stepSimulationPart(sim: Simulation): boolean {
       }
       else if (weekOfYear === RELIGION_WEEK) {
         // Counting, traits, schisms, merges, contagion, levers and the leaders' faith: a part each.
-        const t0 = STEP2.timing ? nowMs() : 0;
+        const p = probe.on;
+        const t0 = p !== null && p.clock !== null ? p.clock() : 0;
         const next = religionYearStep(sim, sim.planStep);
-        if (STEP2.timing) proto(sim).stats.msReligion += nowMs() - t0;
+        if (p !== null && p.clock !== null) p.msReligion += p.clock() - t0;
         if (next >= 0) {
           sim.planStep = next;
           return false;

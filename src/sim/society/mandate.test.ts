@@ -246,8 +246,10 @@ test('legitimacy: tenure +1 per 3 years (at most 6), a new ruler −8 (an heir w
   };
   const worship = sim.civs[civ]!.worshipsPlayer ? MANDATE.worship : 0;
   // 9 years in office: +3; age 39: nothing.
-  assert.ok(Math.abs(legit(false) - (3 + MANDATE.succession * MANDATE.successionFade + worship)) < 1e-5);
-  assert.ok(Math.abs(legit(true) - (3 + MANDATE.dynasty * MANDATE.successionFade + worship)) < 1e-5);
+  // Hall of Elders (Religion 17.3): the lever succLoyalty adds to a change of ruler (+1 at level 2 and a full following).
+  const elders = s.lev[civ * LEVERS + L.succLoyalty];
+  assert.ok(Math.abs(legit(false) - (3 + (MANDATE.succession + elders) * MANDATE.successionFade + worship)) < 1e-5);
+  assert.ok(Math.abs(legit(true) - (3 + (MANDATE.dynasty + elders) * MANDATE.successionFade + worship)) < 1e-5);
   // Old: 70 years: −0.2 per year over 60, at most −4.
   s.age0[civ] = 61;
   m.succ[civ] = 0;

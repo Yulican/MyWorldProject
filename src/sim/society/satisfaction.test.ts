@@ -248,7 +248,8 @@ test('unhappy settlements lose their loyalty and, at the end of the Mandate\'s c
 });
 
 test('a lone unhappy settlement does not rise up (a bloc needs 2 settlements or 15 % of the realm) but loses people', () => {
-  const sim = createSimulation(generateWorld({ seed: 5 }));
+  // World 7: its start people has small settlements with land to move to at year 150.
+  const sim = createSimulation(generateWorld({ seed: 7 }));
   runYears(sim, 150);
   // The base rule: without a leader's shift of the rebellion threshold (Weak Hand, Tyrant, Iron Fist).
   dismissLeaders(sim);

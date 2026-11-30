@@ -3,6 +3,7 @@ import { PAIRS } from './diplomacy';
 import { capacityAfterRepair, isSettlementTarget } from './economy';
 import { ATTR_SLOTS, EVENTS, Ev, GOALS, Goal, L, LEADER, LEADER_STEMS, MUTE, NATURAL_SLOTS, TRADE_HISTORY, LEADER_CIVS, LEVERS, LEVER_KIND, MEASURES, M, clearLeader, combineLevers, leaderName, type TermRecord } from './leaders';
 import type { Rng } from '../rng';
+import { STACK_MAX, stackFactor } from './stack';
 import type { Simulation } from './simulation';
 import { WAR } from './war';
 
@@ -417,15 +418,16 @@ function startLeader(sim: Simulation, civ: number, inherit: boolean, died: strin
     st.dynasties++;
   }
   s.counter[civ]++;
-  // Young Heir (Requirement Gacha 7.8): this successor takes office at the youngest age; then the flag is used up.
+  // Young Heir (Requirement Gacha 7.8; a counter, 7.1a): this successor takes office at the youngest age, one less to come.
   if (s.youngHeir[civ]) s.age0[civ] = LEADER.ageMin;
   else s.age0[civ] = LEADER.ageMin + randInt(sim, LEADER.ageMax - LEADER.ageMin + 1);
-  s.youngHeir[civ] = s.youngHeir[civ] > 1 ? s.youngHeir[civ] - 1 : 0;
+  if (s.youngHeir[civ] > 0) s.youngHeir[civ]--;
   // Interventions on the predecessor end with it.
   s.ageShift[civ] = 0;
-  s.honed[civ] = 0;
+  s.honed.fill(0, civ * ATTR_SLOTS, civ * ATTR_SLOTS + ATTR_SLOTS);
+  // Dynasty's Heir (a counter): this successor surely inherits, one less to come.
   const surelyInherits = s.heirInherits[civ] >= 1;
-  s.heirInherits[civ] = s.heirInherits[civ] > 1 ? s.heirInherits[civ] - 1 : 0;
+  if (s.heirInherits[civ] > 0) s.heirInherits[civ]--;
   // The faith (Requirement Anführer 6a): a first leader takes the capital's majority, a successor's is drawn
   // (Dynasty's Heir: the predecessor's) by the yearly religion step (religion.ts updateLeaderFaith).
   s.faithDraw[civ] = !inherit ? 3 : surelyInherits ? 2 : 1;
@@ -489,9 +491,9 @@ export function recompute(sim: Simulation, civ: number): void {
     const a = s.attr[civ * ATTR_SLOTS + i];
     if (a !== 0) {
       const fx = ATTRS[a].fx;
-      // Honed Mind (Requirement Gacha 7.8): this attribute's deviation x1.5, a factor ^1.5.
-      const honed = s.honed[civ] === i + 1;
-      for (let e = 0; e < fx.length; e++) accumulate(fx[e][0], fx[e][1], LEADER.attrScale, honed ? LEADER.honed : 1);
+      // Honed Mind (Requirement Gacha 7.8, 7.1a): k casts on this attribute: its deviation x1.5 f(k), a factor ^(1.5 f(k)).
+      const k = s.honed[civ * ATTR_SLOTS + i];
+      for (let e = 0; e < fx.length; e++) accumulate(fx[e][0], fx[e][1], LEADER.attrScale, k > 0 ? LEADER.honed * stackFactor(k) : 1);
     }
   }
   const g = s.goal[civ];
@@ -789,7 +791,7 @@ export function traitCount(sim: Simulation, civ: number): number {
   return n;
 }
 
-/** Honed Mind: one of the leader's attributes at random is strengthened (a new cast picks again); returns the attribute. */
+/** Honed Mind: one of the leader's attributes at random is strengthened once more (its counter k + 1, 7.1a); returns the attribute. */
 export function honeTrait(sim: Simulation, civ: number, rng: Rng): number {
   const s = sim.leaders;
   const n = traitCount(sim, civ);
@@ -798,7 +800,7 @@ export function honeTrait(sim: Simulation, civ: number, rng: Rng): number {
   for (let i = 0; i < ATTR_SLOTS; i++) {
     if (s.attr[civ * ATTR_SLOTS + i] === 0) continue;
     if (k-- === 0) {
-      s.honed[civ] = i + 1;
+      s.honed[civ * ATTR_SLOTS + i] = Math.min(STACK_MAX, s.honed[civ * ATTR_SLOTS + i] + 1);
       recompute(sim, civ);
       return s.attr[civ * ATTR_SLOTS + i];
     }

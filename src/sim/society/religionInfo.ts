@@ -4,6 +4,7 @@ import { L, LEADER_CIVS, LEVER_KIND } from './leaders';
 import { BLOCS, MANDATE, loyaltyParts, restlessBelow } from './mandate';
 import { MAXR, NO_RELIGION, RELIGION, SLOTS, THEMES, TRAITS, slotsOf, stateFaith, type TraitDef } from './religion';
 import type { Simulation } from './simulation';
+import { rivalGod } from './gods';
 
 // What the app shows of religions and the Mandate (Requirement Religion 9, Mandat 9): the Faiths panel, a people's
 // "Faith ›" and "Mandate ›", the hex panel's faith and loyalty. Read-only and for display: it allocates objects and
@@ -11,7 +12,7 @@ import type { Simulation } from './simulation';
 
 /** One trait of a religion as the panel shows it. */
 export type FaithTraitInfo = {
-  /** 1..24 (religion.ts TRAITS). */
+  /** 1..38 (religion.ts TRAITS). */
   id: number;
   name: string;
   theme: string;
@@ -44,8 +45,8 @@ export type ReligionInfo = {
   /** Tension 0..100 and its word: Calm (< 40), Uneasy (< 70), Tense. */
   tension: number;
   tensionLabel: 'Calm' | 'Uneasy' | 'Tense';
-  /** "You" for religion 0, "None" else (rival gods come in step 2). */
-  god: 'You' | 'None';
+  /** "You" for religion 0, "Rival god" while it has a rival god (Requirement 12.4: no Faith or charges shown), else "None". */
+  god: 'You' | 'Rival god' | 'None';
   /** The mother religion of a daughter (-1 none) and its name; `heresy` while the daughter has not won yet. */
   parent: number;
   parentName: string;
@@ -76,6 +77,7 @@ function traitEffects(d: TraitDef, k: number): string[] {
   else if (d.merge) out.push(`Chance to merge ${pct(Math.pow(d.merge, k))}`);
   if (d.schism) out.push(`Chance of a schism ${pct(Math.pow(d.schism, k))}`);
   if (d.heresy) out.push(`Loyalty lost to heresy ${pct(Math.pow(d.heresy, k))}`);
+  if (d.halfDoubt) out.push('Doubt weakens its faith only half');
   return out;
 }
 
@@ -132,7 +134,7 @@ export function religionsOf(sim: Simulation): ReligionInfo[] {
       yearsToNextTrait: Math.max(0, RELIGION.newEvery - (year - st.newClock[r])),
       tension,
       tensionLabel: tension < 40 ? 'Calm' : tension < RELIGION.tense ? 'Uneasy' : 'Tense',
-      god: r === 0 ? 'You' : 'None',
+      god: r === 0 ? 'You' : rivalGod(sim, r) ? 'Rival god' : 'None',
       parent: p,
       parentName: p >= 0 && st.parentSerial[r] === st.serial[p] && st.alive[p] ? st.name[p] : '',
       heresy: p >= 0 && st.wonBy[r] === 0,

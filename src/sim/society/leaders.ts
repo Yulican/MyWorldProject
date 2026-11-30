@@ -80,7 +80,7 @@ export const LEADER = {
   goalScale: 1,
   /** Years a defeat is remembered (Grudge-bearer). */
   revengeYears: 30,
-  /** Honed Mind (Requirement Gacha 7.8): the strengthened attribute's additive deviation x this, its factor ^this. */
+  /** Honed Mind (Requirement Gacha 7.8): the strengthened attribute's additive deviation x this x f(k) (k casts on it, 7.1a), its factor ^(this x f(k)). */
   honed: 1.5,
   /** Long Life / Brittle Crown: years subtracted from / added to the age of the death roll. */
   ageShift: 10,
@@ -239,15 +239,15 @@ export type Leaders = {
   /** Attributes (1..25, 0 = empty): civ * ATTR_SLOTS + slot. */
   attr: Uint8Array;
   /**
-   * God interventions (Requirement Gacha 7.8): years added to the age the death roll uses (Long Life -10,
-   * Brittle Crown +10), the attribute slot + 1 Honed Mind strengthens (0 = none); both end with the leader.
-   * Per people, until its next successor takes office: Dynasty's Heir (the successor surely inherits) and
-   * Young Heir (the successor takes office at LEADER.ageMin).
+   * God interventions (Requirement Gacha 7.8, stacking 7.1a): years added to the age the death roll uses (Long Life
+   * -10, Brittle Crown +10 per cast, no cap), Honed Mind casts per attribute slot (civ * ATTR_SLOTS + slot; the
+   * attribute acts x LEADER.honed * f(k)); both end with the leader. Per people, counters for its next successors:
+   * Dynasty's Heir (the next n surely inherit) and Young Heir (the next n take office at LEADER.ageMin).
    */
-  ageShift: Int8Array;
-  honed: Uint8Array;
-  heirInherits: Uint8Array;
-  youngHeir: Uint8Array;
+  ageShift: Int16Array;
+  honed: Uint16Array;
+  heirInherits: Uint16Array;
+  youngHeir: Uint16Array;
   /**
    * The leader's faith (religion id, 255 = none; the state faith, Requirement Anführer 6a) and what the yearly
    * religion step does with it after a new leader took office: 0 nothing, 1 draw (succession), 2 keep the
@@ -346,10 +346,10 @@ export function createLeaders(seed: number): Leaders {
     age0: new Uint8Array(LEADER_CIVS),
     start: new Int32Array(LEADER_CIVS),
     attr: new Uint8Array(LEADER_CIVS * ATTR_SLOTS),
-    ageShift: new Int8Array(LEADER_CIVS),
-    honed: new Uint8Array(LEADER_CIVS),
-    heirInherits: new Uint8Array(LEADER_CIVS),
-    youngHeir: new Uint8Array(LEADER_CIVS),
+    ageShift: new Int16Array(LEADER_CIVS),
+    honed: new Uint16Array(LEADER_CIVS * ATTR_SLOTS),
+    heirInherits: new Uint16Array(LEADER_CIVS),
+    youngHeir: new Uint16Array(LEADER_CIVS),
     faith: new Uint8Array(LEADER_CIVS).fill(255),
     faithDraw: new Uint8Array(LEADER_CIVS),
     inheritedLast: new Uint8Array(LEADER_CIVS),
@@ -421,7 +421,7 @@ export function clearLeader(sim: Simulation, civ: number): void {
   s.sat[civ] = 0;
   s.conn[civ] = 0;
   s.ageShift[civ] = 0;
-  s.honed[civ] = 0;
+  s.honed.fill(0, civ * ATTR_SLOTS, civ * ATTR_SLOTS + ATTR_SLOTS);
   s.heirInherits[civ] = 0;
   s.youngHeir[civ] = 0;
   setIdentity(s.own, civ);

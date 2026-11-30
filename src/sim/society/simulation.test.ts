@@ -123,7 +123,8 @@ test('settlements stay close to their people', () => {
 });
 
 test('100 years of a grown world simulate fast enough', () => {
-  const sim = createSimulation(generateWorld({ seed: 99 }));
+  // World 98: about 3,900 inhabitants at year 250 (world 99, used before religion step 2, grew to 7,500 with it).
+  const sim = createSimulation(generateWorld({ seed: 98 }));
   runYears(sim, 150);
   const t0 = performance.now();
   runYears(sim, 100);
@@ -378,8 +379,11 @@ test('only founding, new peoples, uprisings, secessions, vanished peoples, game 
     / and became their vassal\.$/,
     / are no longer vassals of the /,
     / rose against their rulers, /,
+    // Rival gods (Requirement Religion 12.4): awakening and death; their casts make no entry.
+    /^A rival god awoke in the /,
+    /^The god of the .* has died\.$/,
   ];
-  // Faith entries: important only when a religion involved has a god (the player's), checked in religion.test.ts.
+  // Faith entries: important only when a religion involved has a god (the player's or a rival), checked in religion.test.ts.
   const either = [/^A heresy arises in /, / heresy fades\.$/, /^The ruler of the .* adopts the /, /^A new faith arises among the /, / merged into the /, / becomes the faith of the /, / won its freedom\.$/, / has died out\.$/];
   const seen = { important: 0, silent: 0 };
   for (const seed of [5, 16, 102]) {

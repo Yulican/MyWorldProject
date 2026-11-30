@@ -456,7 +456,8 @@ test('armies march 1 travel cost a week over land they may enter, and go home af
   const c3 = travelCost(sim, s, 0, sim.war.aCell[a]);
   assert.notEqual(sim.war.aCell[a], goal);
   assert.ok(Math.abs(c0 - c3 + sim.war.aProg[a] - 3 * WAR.speed) < 1e-3, `walked ${c0 - c3}, left ${sim.war.aProg[a]}`);
-  assert.ok(sim.war.aProg[a] >= 0 && sim.war.aProg[a] < 3);
+  // What is left waits for the next hex (a step may cost more than 3, e.g. into the mountains).
+  assert.ok(sim.war.aProg[a] >= 0 && sim.war.aProg[a] <= 3 * WAR.speed);
 
   // No way over water; a third people's land only with its border open to the army's people.
   const n = sim.world.cellCount;

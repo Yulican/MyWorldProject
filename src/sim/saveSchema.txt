@@ -1,4 +1,4 @@
-save version 3
+save version 4
 sim.baseSupply: Float32Array
 sim.believers: number
 sim.biomes.changes: number
@@ -74,25 +74,7 @@ sim.civs[]: object
 sim.colorRng: rng
 sim.cutOwnerSeen: Uint8Array
 sim.diplomacy.agreementPause: map
-sim.diplomacy.agreementPause{key}: number
-sim.diplomacy.agreementPause{}: number
 sim.diplomacy.agreements: array
-sim.diplomacy.agreements[].a: number
-sim.diplomacy.agreements[].b: number
-sim.diplomacy.agreements[].legs: array
-sim.diplomacy.agreements[].legs[].amount: number
-sim.diplomacy.agreements[].legs[].behind: number
-sim.diplomacy.agreements[].legs[].buyer: number
-sim.diplomacy.agreements[].legs[].delivered: number
-sim.diplomacy.agreements[].legs[].good: number
-sim.diplomacy.agreements[].legs[].hub: number
-sim.diplomacy.agreements[].legs[].periodStart: number
-sim.diplomacy.agreements[].legs[].periods: number
-sim.diplomacy.agreements[].legs[].shortPeriods: number
-sim.diplomacy.agreements[].legs[].supplier: number
-sim.diplomacy.agreements[].legs[]: object
-sim.diplomacy.agreements[].since: number
-sim.diplomacy.agreements[]: object
 sim.diplomacy.bordersVersion: number
 sim.diplomacy.cutOffSince: Int32Array
 sim.diplomacy.danger: Float32Array
@@ -143,6 +125,8 @@ sim.gacha.effCells: Int32Array
 sim.gacha.effCount: Uint8Array
 sim.gacha.effDelta: Float32Array
 sim.gacha.effEnd: Int32Array
+sim.gacha.effGod: Int8Array
+sim.gacha.effStack: Uint16Array
 sim.gacha.effTarget: Int32Array
 sim.gacha.faith: number
 sim.gacha.fireCell: Int32Array
@@ -170,6 +154,17 @@ sim.gacha.stampNow: number
 sim.gacha.worship: Uint8Array
 sim.gacha: object
 sim.gameOver: boolean
+sim.gods.alive: Uint8Array
+sim.gods.born: Int32Array
+sim.gods.casts: Int32Array
+sim.gods.charges: Int32Array
+sim.gods.faith: Float64Array
+sim.gods.light: Float32Array
+sim.gods.pulls: Int32Array
+sim.gods.rng: rng
+sim.gods.serial: Int32Array
+sim.gods.streak: Uint8Array
+sim.gods: object
 sim.government.away: Uint8Array
 sim.government.built: number
 sim.government.cellGoodsRate: Float32Array
@@ -216,7 +211,7 @@ sim.history.population: array
 sim.history.population[]: number
 sim.history: object
 sim.leaders.age0: Uint8Array
-sim.leaders.ageShift: Int8Array
+sim.leaders.ageShift: Int16Array
 sim.leaders.all: Float64Array
 sim.leaders.attr: Uint8Array
 sim.leaders.attrM: Float64Array
@@ -237,8 +232,8 @@ sim.leaders.goalDone: Uint8Array
 sim.leaders.goalM: Float64Array
 sim.leaders.goalTick: Int32Array
 sim.leaders.has: Uint8Array
-sim.leaders.heirInherits: Uint8Array
-sim.leaders.honed: Uint8Array
+sim.leaders.heirInherits: Uint16Array
+sim.leaders.honed: Uint16Array
 sim.leaders.inheritedLast: Uint8Array
 sim.leaders.lastDeals: Int32Array
 sim.leaders.lastPacts: Int32Array
@@ -277,7 +272,7 @@ sim.leaders.tradeLast: Float64Array
 sim.leaders.tradeValue: Float64Array
 sim.leaders.uprisings: Uint16Array
 sim.leaders.wonAttack: Uint16Array
-sim.leaders.youngHeir: Uint8Array
+sim.leaders.youngHeir: Uint16Array
 sim.leaders: object
 sim.mandate.blocActive: Uint8Array
 sim.mandate.blocCiv: Int16Array
@@ -490,13 +485,6 @@ sim.seatRetry: Uint16Array
 sim.seatSite: Uint16Array
 sim.snapshotVersion: number
 sim.supplyModifiers: map
-sim.supplyModifiers{key}: number
-sim.supplyModifiers{}: array
-sim.supplyModifiers{}[].amount: number
-sim.supplyModifiers{}[].kind: number
-sim.supplyModifiers{}[].label: string
-sim.supplyModifiers{}[].percent: boolean
-sim.supplyModifiers{}[]: object
 sim.tick: number
 sim.trade.abroad: Float64Array
 sim.trade.away: Uint8Array

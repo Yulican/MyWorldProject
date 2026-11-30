@@ -10,6 +10,8 @@ import { TICKS_PER_YEAR, createSimulation, stepSimulation, stepSimulationPart, t
 import { generateWorld } from './world/generate';
 import { Ab, SHIFT_WETTER, castAbility } from './society/gacha';
 import { makeVassal } from './society/mandate';
+import { ABILITY_COUNT, castAs } from './society/gacha';
+import { awaken } from './society/gods';
 import { livingCivilizations } from './society/simulation';
 
 function run(sim: Simulation, years: number): void {
@@ -124,7 +126,59 @@ test('a save of the format before religions and the Mandate (version 2) is refus
   new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).setUint32(4, 2, true);
   const r = deserializeWorld(bytes);
   assert.ok(!r.ok && r.error.code === 'version' && r.error.version === 2);
-  assert.equal(SAVE_VERSION, 3);
+  assert.ok(SAVE_VERSION >= 3);
+});
+
+test('a save of the format before religion step 2 (version 3: 7 trait slots, no stacks, no rival gods) is refused', () => {
+  const bytes = serializeWorld(createSimulation(generateWorld({ seed: 7 })));
+  new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).setUint32(4, 3, true);
+  const r = deserializeWorld(bytes);
+  assert.ok(!r.ok && r.error.code === 'version' && r.error.version === 3);
+  assert.equal(SAVE_VERSION, 4);
+});
+
+test('rival gods and stacked effects continue identically (religion step 2: god state, Faith, charges, stacks, counters)', () => {
+  const sim = load(agedSave());
+  const st = sim.religion;
+  // A rival god in the largest religion that is not the player's, with Faith and charges; stacks of the player's casts.
+  let r = -1;
+  for (let q = 1; q < 16; q++) if (st.alive[q] && !sim.gods.alive[q] && (r < 0 || st.total[q] > st.total[r])) r = q;
+  if (r >= 0) awaken(sim, r);
+  let god = -1;
+  for (let q = 1; q < 16; q++) if (sim.gods.alive[q]) god = q;
+  assert.ok(god > 0, 'a rival god');
+  sim.gods.faith[god] = 5000;
+  sim.gods.charges[god * ABILITY_COUNT + Ab.ProphetsLight] = 2;
+  sim.gods.charges[god * ABILITY_COUNT + Ab.GratefulHearts] = 3;
+  const civ = livingCivilizations(sim).sort((a, b) => b.population - a.population)[0].id;
+  sim.gacha.charges[Ab.GratefulHearts] = 2;
+  sim.gacha.charges[Ab.HonedMind] = 2;
+  sim.gacha.charges[Ab.LongLife] = 3;
+  sim.gacha.charges[Ab.YoungHeir] = 2;
+  for (let k = 0; k < 2; k++) assert.ok(castAbility(sim, Ab.GratefulHearts, civ));
+  assert.ok(castAs(sim, god, Ab.ProphetsLight, civ));
+  assert.ok(castAs(sim, god, Ab.GratefulHearts, civ));
+  if (sim.leaders.has[civ]) {
+    for (let k = 0; k < 2; k++) castAbility(sim, Ab.HonedMind, civ);
+    for (let k = 0; k < 3; k++) castAbility(sim, Ab.LongLife, civ);
+    for (let k = 0; k < 2; k++) castAbility(sim, Ab.YoungHeir, civ);
+  }
+  let stacked = 0;
+  for (let i = 0; i < sim.gacha.effStack.length; i++) if (sim.gacha.effAbility[i] === Ab.GratefulHearts && sim.gacha.effTarget[i] === civ) stacked = sim.gacha.effStack[i];
+  assert.equal(stacked, 3, 'player and rival share one stack');
+  const copy = load(serializeWorld(sim));
+  assert.deepEqual(copy.gods.alive, sim.gods.alive);
+  assert.deepEqual(copy.gods.faith, sim.gods.faith);
+  assert.deepEqual(copy.gods.charges, sim.gods.charges);
+  assert.deepEqual(copy.gods.streak, sim.gods.streak);
+  assert.deepEqual(copy.gods.light, sim.gods.light);
+  assert.deepEqual(copy.gacha.effStack, sim.gacha.effStack);
+  assert.deepEqual(copy.gacha.effGod, sim.gacha.effGod);
+  assert.deepEqual(copy.leaders.honed, sim.leaders.honed);
+  assert.deepEqual(copy.leaders.ageShift, sim.leaders.ageShift);
+  assert.deepEqual(copy.leaders.youngHeir, sim.leaders.youngHeir);
+  assert.equal(copy.gods.rng(), sim.gods.rng(), 'the gods\' random sequence');
+  assertContinues(sim, 12, 3);
 });
 
 test('a save of the format before dynamic biomes (version 1) is refused', () => {

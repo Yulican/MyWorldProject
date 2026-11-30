@@ -1,6 +1,7 @@
 import { ATTRS, GOAL_ABOUT, GOAL_FX, capitalTier, expansionTarget, type Effect } from './leaderRules';
 import { ATTR_SLOTS, GOALS, Goal, L, LEADER, LEADER_CIVS, LEVER_KIND, NATURAL_SLOTS, leaderName } from './leaders';
 import type { Simulation } from './simulation';
+import { stackFactor } from './stack';
 
 // Leaders: what the app shows of a people's leader ("Leader >" in the peoples panel, Requirement Anführer
 // section 8). Read-only and for display: it allocates objects and strings, so it is called when the panel
@@ -17,8 +18,11 @@ export type LeaderTrait = {
   effects: string[];
   /** Given by the god (Gift of Trait, Mark of Weakness: beyond the 3 attributes). */
   byGod?: boolean;
-  /** Strengthened by the god's Honed Mind: its deviations x1.5 (factors ^1.5). */
+  /** Strengthened by the god's Honed Mind: its deviations x1.5 f(k) (factors ^(1.5 f(k))). */
   honed?: boolean;
+  /** Honed Mind casts on this attribute (k, Requirement Gacha 7.1a) and the resulting strength 1.5 f(k) (k=1: 1.5, k=2: 2.25, k=4: 3.0). */
+  honedStack?: number;
+  honedFactor?: number;
 };
 
 /** One part of a goal's completion condition: `value` of `target`, e.g. "Settlements" 7 / 9. */
@@ -183,7 +187,12 @@ export function leaderOf(sim: Simulation, civ: number): LeaderInfo | null {
     if (!a) continue;
     const t = leaderTrait(a);
     if (i >= NATURAL_SLOTS) t.byGod = true;
-    if (s.honed[civ] === i + 1) t.honed = true;
+    const k = s.honed[civ * ATTR_SLOTS + i];
+    if (k > 0) {
+      t.honed = true;
+      t.honedStack = k;
+      t.honedFactor = LEADER.honed * stackFactor(k);
+    }
     traits.push(t);
   }
   const g = s.goal[civ];

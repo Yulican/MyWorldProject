@@ -5,7 +5,7 @@ import { Biome, RESOURCE_COUNT, Resource, isWaterBiome } from '../world/biomes';
 import { Deposit } from '../world/deposits';
 import { generateWorld } from '../world/generate';
 import { SlotState, takenSlots } from './buildings';
-import { usableSlots } from './economy';
+import { updateCellSupply, usableSlots } from './economy';
 import {
   ABILITIES,
   ABILITY_COUNT,
@@ -34,10 +34,12 @@ import {
   worships,
 } from './gacha';
 import { ATTRS } from './leaderRules';
+import { leaderOf } from './leaderInfo';
 import { ATTR_SLOTS, Goal, L, LEADER, LEVERS, NATURAL_SLOTS } from './leaders';
 import { satisfactionTarget, satisfactionTerms } from './satisfaction';
 import { BELIEVER_FAITH, TICKS_PER_YEAR, hexSupplyTerms, TickPart, createSimulation, livingCivilizations, stepSimulation, stepSimulationPart, type Simulation } from './simulation';
 import { createRng } from '../rng';
+import { dismissFaithLayer } from './religion';
 import { sumTerms } from '../terms';
 
 // Gacha ("Design Documents/Requirement Gacha.md"): Faith, price, pulls, the 25 abilities with their targets,
@@ -224,9 +226,13 @@ test('Fertile Blessing: fertility of 7 hexes to capacity x1.25 (at most 1) for 2
   });
   assert.equal(hexEffects(sim, center)[0].name, 'Fertile Blessing');
   assert.equal(hexEffects(sim, center)[0].yearsLeft, 20);
-  // A second cast replaces the running one (no stacking).
+  assert.equal(hexEffects(sim, center)[0].stack, 1);
+  // A second cast stacks (Requirement 7.1a): k = 2, x1.25^f(2) = x1.25^1.5, the duration starts over.
+  for (let t = 0; t < 3 * TICKS_PER_YEAR; t++) stepSimulation(sim);
   cast(sim, Ab.FertileBlessing, center);
-  area.forEach((c, i) => assert.ok(Math.abs(w.resourceCapacity[c * RESOURCE_COUNT] - Math.min(1, cap0[i] * 1.25)) < 1e-6));
+  area.forEach((c, i) => assert.ok(Math.abs(w.resourceCapacity[c * RESOURCE_COUNT] - Math.min(1, cap0[i] * Math.pow(1.25, 1.5))) < 1e-5));
+  const e = hexEffects(sim, center)[0];
+  assert.deepEqual([e.stack, e.factor, e.yearsLeft], [2, 1.5, 20]);
   endEffectsNow(sim);
   area.forEach((c, i) => {
     assert.equal(w.resourceCapacity[c * RESOURCE_COUNT], cap0[i]);
@@ -255,7 +261,8 @@ test('Drought: moisture -0.25 on 37 hexes for 20 years, then exactly back', () =
   for (let c = 0; c < w.cellCount; c++) {
     if (w.moisture[c] === before[c]) continue;
     changed++;
-    assert.ok(Math.abs(w.moisture[c] - (before[c] - 0.25)) < 1e-6);
+    // Never below 0 (7.1a: the natural limit holds).
+    assert.ok(Math.abs(w.moisture[c] - Math.max(before[c] - 0.25, Math.min(before[c], 0))) < 1e-6);
     assert.ok(!isWaterBiome(w.biome[c]));
   }
   assert.ok(changed > 0 && changed <= 37);
@@ -480,7 +487,10 @@ test('Fruitful Waters, Lean Years, Wanderlust, Golden Harvest: the god layer com
 
 test('Golden Harvest: food of the people\'s hexes +15 %, shown as a supply term, back after its years', () => {
   const sim = aged();
+  // The faiths' food levers (Harvest Covenant, First Fruits) would join the term: without them, the god's alone.
+  dismissFaithLayer(sim);
   const civ = startCiv(sim);
+  for (let x = 0; x < sim.world.cellCount; x++) if (sim.world.owner[x] === civ) updateCellSupply(sim, x);
   const c = firstCell(sim, (x) => sim.world.owner[x] === civ && sim.cellPop[x] > 0 && sim.cellSupply[x * 3] > 0);
   const food = sim.cellSupply[c * 3];
   cast(sim, Ab.GoldenHarvest, civ);
@@ -608,14 +618,22 @@ test('Gift of Trait and Mark of Weakness: random traits beyond 3, exclusions hol
   assert.ok(!leaderAttrs(sim2, c3).includes(21));
 });
 
-test('Honed Mind: one trait acts 1.5 times as strongly (a factor ^1.5)', () => {
+test('Honed Mind: one trait acts 1.5 times as strongly (a factor ^1.5); again on it 1.5 f(2) = 2.25 times (7.1a)', () => {
   const sim = aged();
   const civ = leader(sim, [6]); // Drillmaster: strength x1.25, pay x1.3
   cast(sim, Ab.HonedMind, civ);
-  assert.equal(sim.leaders.honed[civ], 1);
+  assert.equal(sim.leaders.honed[civ * ATTR_SLOTS], 1);
   const o = civ * LEVERS;
   // The goal (Wealth) touches neither lever.
   assert.ok(Math.abs(sim.leaders.own[o + L.strength] - Math.pow(1.25, 1.5)) < 1e-5);
+  // The only attribute again: k = 2.
+  cast(sim, Ab.HonedMind, civ);
+  assert.equal(sim.leaders.honed[civ * ATTR_SLOTS], 2);
+  assert.ok(Math.abs(sim.leaders.own[o + L.strength] - Math.pow(1.25, 2.25)) < 1e-5);
+  const t = leaderOf(sim, civ)!.traits[0];
+  assert.deepEqual([t.honed, t.honedStack, t.honedFactor], [true, 2, 2.25]);
+  // A new leader in the helper: the counters of the old one go (as at a succession).
+  sim.leaders.honed.fill(0, civ * ATTR_SLOTS, (civ + 1) * ATTR_SLOTS);
   const c2 = leader(sim, [20]); // Beloved: satisfaction +5 -> 7.5, within the cap of 8
   cast(sim, Ab.HonedMind, c2);
   assert.ok(Math.abs(sim.leaders.own[c2 * LEVERS + L.sat] - 7.5) < 1e-5);
@@ -637,13 +655,15 @@ test('Long Life and Brittle Crown shift the age of the death roll; Young Heir an
     yearEnd();
     assert.equal(sim.leaders.counter[civ], counter, 'Long Life: still alive');
     const civ2 = leader(sim, [3, 15], 46); // Cautious Strategist, Builder
+    // The helper's new leader is the same people's: its Long Life shift (-10) goes as at a succession.
+    sim.leaders.ageShift[civ2] = 0;
     cast(sim, Ab.BrittleCrown, civ2); // rolled as 56: dies
     cast(sim, Ab.YoungHeir, civ2);
     cast(sim, Ab.DynastysHeir, civ2);
     assert.deepEqual(leaderEffects(sim, civ2).map((e) => e.name), ['Young Heir', "Dynasty's Heir"]);
-    assert.equal(canCast(sim, Ab.YoungHeir, civ2), false, 'flag set already');
-    assert.equal(canCast(sim, Ab.DynastysHeir, civ2), false, 'flag set already');
-    assert.ok(!validTargets(sim, Ab.YoungHeir).includes(civ2));
+    // Counters (7.1a): a further charge is allowed and counts for one more successor.
+    assert.ok(canCast(sim, Ab.YoungHeir, civ2) && canCast(sim, Ab.DynastysHeir, civ2));
+    assert.ok(validTargets(sim, Ab.YoungHeir).includes(civ2));
     LEADER.inherit = 0;
     const before = sim.leaders.counter[civ2];
     yearEnd();
