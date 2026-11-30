@@ -415,3 +415,29 @@ test('the 8 new levers (17.3) through the faith layer, mixed by share; Oracle\'s
   assert.ok(castAbility(sim, Ab.Doubt, civ));
   for (const [i, f] of before) near(pop.faith[i], f - 0.075);
 });
+
+test('a religion that dies after its founder people and believers are gone: both important entries still point at a hex', () => {
+  const sim = grown();
+  noGods(sim);
+  const st = sim.religion;
+  const [r] = religions(sim, 1);
+  awaken(sim, r);
+  // Its last count saw believers on some hex (lastCell); then all of them go, and so does its founder people.
+  const last = st.lastCell[r];
+  assert.ok(last >= 0, 'a hex it had believers on');
+  for (let i = 0; i < sim.pop.end; i++) if (sim.pop.alive[i] && sim.pop.religion[i] === r) sim.pop.religion[i] = NO_RELIGION;
+  let gone = 1;
+  while (gone < LEADER_CIVS && sim.civs[gone]) gone++;
+  st.founderCiv[r] = gone;
+  st.founded[r] = 0;
+  st.parent[r] = -1;
+  st.below[r] = RELIGION.deathYears - 1;
+  const from = sim.chronicle.length;
+  religionYearStep(sim, 0);
+  assert.equal(st.alive[r], 0);
+  const out = sim.chronicle.slice(from);
+  const died = out.find((e) => e.text === `The ${st.name[r]} has died out.`);
+  const god = out.find((e) => e.text === `The god of the ${st.name[r]} has died.`);
+  assert.ok(died && died.important && died.cell >= 0, `religion entry at ${died?.cell}`);
+  assert.ok(god && god.important && god.cell === died.cell, `god entry at ${god?.cell}`);
+});

@@ -78,10 +78,11 @@ export function hasGod(sim: Simulation, r: number): boolean {
 const year = (sim: Simulation) => Math.floor(sim.tick / 52);
 
 /**
- * The rival god of religion `r` dies at once (12.1: its religion died, or merged into another: `merged`): its Faith
+ * The rival god of religion `r` dies at once (12.1: its religion died, or merged into another: `merged`; `cell`: the
+ * entry's hex when the caller took it before the believers went): its Faith
  * and charges are lost, its Prophet's Light ends, the place among RIVALS.maxRivals is free. An important entry.
  */
-export function godDies(sim: Simulation, r: number, merged: boolean): void {
+export function godDies(sim: Simulation, r: number, merged: boolean, cell = -2): void {
   const g = sim.gods;
   if (r <= 0 || r >= SLOTS_N || !g.alive[r]) return;
   g.alive[r] = 0;
@@ -98,7 +99,7 @@ export function godDies(sim: Simulation, r: number, merged: boolean): void {
   }
   endGodEffects(sim, r);
   const st = sim.religion;
-  record(sim, `The god of the ${st.name[r]} has died.`, faithCell(sim, r, st.founderCiv[r]), true);
+  record(sim, `The god of the ${st.name[r]} has died.`, cell !== -2 ? cell : faithCell(sim, r, st.founderCiv[r]), true);
 }
 
 /** Faith per tick: every rival god gathers from the believers of its religion (the last yearly count). */

@@ -432,6 +432,8 @@ export type Religions = {
   /** A rebellion over faith being declared by realm (mother): daughter + 1 (0 none) and the mother religion. */
   rebelFaith: Int16Array;
   rebelMother: Int16Array;
+  /** Per religion: the last hex with believers of it at a count (-1 none yet), for chronicle entries after its end. */
+  lastCell: Int32Array;
   /** The majority religion of each people's capital (255 none), from the last count. */
   capMajor: Uint8Array;
   /** For the map (yearly): per hex the religion with the most believers (255 none), its share and the player's religion's share, 0..100. */
@@ -522,6 +524,7 @@ export function createReligions(world: World): Religions {
     rebelFaith: new Int16Array(CIVS),
     rebelMother: new Int16Array(CIVS).fill(-1),
     capMajor: new Uint8Array(CIVS).fill(NO_RELIGION),
+    lastCell: new Int32Array(MAXR).fill(-1),
     hexRel: new Uint8Array(cells).fill(NO_RELIGION),
     hexShare: new Uint8Array(cells),
     hexOwn: new Uint8Array(cells),
@@ -741,9 +744,15 @@ function countAll(sim: Simulation): void {
     const n = sim.cellPop[c];
     let best = NO_RELIGION;
     let bestN = 0;
-    if (n > 0) for (let r = 0; r < MAXR; r++) if (st.cellBel[c * MAXR + r] > bestN) {
-      bestN = st.cellBel[c * MAXR + r];
-      best = r;
+    if (n > 0) for (let r = 0; r < MAXR; r++) {
+      const b = st.cellBel[c * MAXR + r];
+      if (b <= 0) continue;
+      // The last hex the religion had believers on (faithCell's fallback once they and its founders are gone).
+      st.lastCell[r] = c;
+      if (b > bestN) {
+        bestN = b;
+        best = r;
+      }
     }
     st.hexRel[c] = best;
     st.hexShare[c] = n > 0 ? Math.round((100 * bestN) / n) : 0;
@@ -908,6 +917,7 @@ function found(sim: Simulation, r: number, civ: number, parent: number): void {
   st.serial[r] = st.next++;
   st.founded[r] = y;
   st.founderCiv[r] = civ;
+  st.lastCell[r] = sim.civs[civ]?.capital ?? -1;
   st.parent[r] = parent;
   st.parentSerial[r] = parent >= 0 ? st.serial[parent] : 0;
   const base = `Faith of the ${sim.civs[civ]?.name ?? 'Wanderers'}`;
@@ -1346,7 +1356,8 @@ export function faithCell(sim: Simulation, r: number, first: number): number {
       bestN = n;
     }
   }
-  return best;
+  // Nobody left and no founder people: the last hex it had believers on.
+  return best >= 0 ? best : st.lastCell[r];
 }
 
 /** Level factor of Omen Readers per religion (0 = it hasn't them), filled by faithDisaster. */
@@ -1512,14 +1523,16 @@ function die(sim: Simulation, r: number): void {
   const daughter = isDaughter(st, r);
   const mother = st.herMother[r];
   const important = hasGod(sim, r) || (daughter && hasGod(sim, mother));
+  // Its hex before the believers go (the entry and its god's death point there, also when the founder people is gone).
+  const cell = faithCell(sim, r, st.founderCiv[r]);
   setReligion(sim, r, NO_RELIGION);
   st.alive[r] = 0;
   st.stats.died++;
   st.stats.lifeSum += year(sim) - st.founded[r];
   if (daughter) st.stats.dDied++;
-  record(sim, daughter ? `The ${st.name[r]} heresy fades.` : `The ${st.name[r]} has died out.`, faithCell(sim, r, st.founderCiv[r]), important);
+  record(sim, daughter ? `The ${st.name[r]} heresy fades.` : `The ${st.name[r]} has died out.`, cell, important);
   // Its rival god dies with it (12.1).
-  godDies(sim, r, false);
+  godDies(sim, r, false, cell);
 }
 
 function deaths(sim: Simulation): boolean {

@@ -392,6 +392,7 @@ sim.religion.hexRel: Uint8Array
 sim.religion.hexShare: Uint8Array
 sim.religion.holyRel: Int16Array
 sim.religion.holyWar: Uint8Array
+sim.religion.lastCell: Int32Array
 sim.religion.lastHoly: Int32Array
 sim.religion.lastUprising: Int32Array
 sim.religion.lev: Float32Array
