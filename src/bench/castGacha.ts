@@ -10,6 +10,7 @@ import {
   castAbility,
   checkBiomesFast,
   MAXR,
+  PLAYER_GOD,
   livingCivilizations,
   shiftedBiome,
   type Simulation,
@@ -30,7 +31,9 @@ import type { BenchTick } from '../state/worldStore';
 // Grace on every people with unrest. During the swipes, `gachaDuringSwipes` keeps the land
 // changing: new fires while fewer than MIN_BURNING hexes burn, a biome
 // shift back and forth and now and then a new river, so terrain tiles,
-// fires and ruins are redrawn throughout (only while the map rests, as in the game).
+// fires and ruins are redrawn throughout (only while the map rests, as in the game),
+// and now and then a running Fertile Blessing or Grateful Hearts is cast on again
+// (its stack grows; the setup already stacks them and the other people effects 4 deep).
 // The natural biome changes (Requirement Dynamische Biome 11) run accelerated
 // too: every land hex is checked every BIOME_EVERY ticks instead of every 5
 // years, split into BIOME_SLICES slices between ticks so no frame carries all.
@@ -49,6 +52,8 @@ const SETUP = {
   sunders: 3,
   sparks: 2,
   spacing: 3,
+  /** Casts of the same ability on the same target (a stack of 4 = strength f(4) = 2): Fertile Blessing, people effects, Honed Mind, heirs. */
+  stack: 4,
 };
 /**
  * During the swipes: weeks between new fires (up to FIRES_AT_ONCE while fewer than MIN_BURNING hexes burn),
@@ -61,6 +66,8 @@ const MIN_BURNING = 24;
 const SHIFT_EVERY = 13;
 const REGROW_EVERY = 5;
 const RIVER_EVERY = 52;
+/** Weeks between casts that raise a running stack during the swipes (Fertile Blessing and Grateful Hearts in turn). */
+const STACK_EVERY = 17;
 /** Hexes the biome shift during the swipes flips back and forth (a step wetter, then a step drier). */
 const FLIP_TARGETS = 4;
 /** The accelerated biome check during the swipes: every hex every BIOME_EVERY ticks, in BIOME_SLICES slices per tick. */
@@ -111,8 +118,11 @@ export function castGacha(sim: Simulation): void {
   castNear(sim, order, Ab.GreatRiver, SETUP.rivers, SETUP.spacing + 1);
   castNear(sim, order, Ab.BiomeShift, SETUP.shifts / 2, SETUP.spacing, SHIFT_WETTER);
   castNear(sim, order, Ab.BiomeShift, SETUP.shifts / 2, SETUP.spacing, SHIFT_DRIER);
-  castNear(sim, order, Ab.FertileBlessing, SETUP.blessings, SETUP.spacing);
-  castNear(sim, order, Ab.Drought, SETUP.droughts, 7);
+  const blessed = castNear(sim, order, Ab.FertileBlessing, SETUP.blessings, SETUP.spacing);
+  const dry = castNear(sim, order, Ab.Drought, SETUP.droughts, 7);
+  // Stacks (Requirement Gacha 7.1a): the same ability on the same target again raises the running effect's stack.
+  for (let k = 1; k < SETUP.stack; k++) for (const c of blessed) cast(sim, Ab.FertileBlessing, c);
+  for (const c of dry) cast(sim, Ab.Drought, c);
   castNear(sim, order, Ab.ExhaustedSoil, SETUP.exhausted, SETUP.spacing);
   castNear(sim, order, Ab.RichVein, SETUP.veins, SETUP.spacing);
   // Slots: one more on every settlement (the slot arrays grow), one fewer on every third where one is free.
@@ -135,6 +145,12 @@ export function castGacha(sim: Simulation): void {
       cast(sim, a, civ.id);
       // A second trait from the god on top.
       if (a === Ab.GiftOfTrait) cast(sim, a, civ.id);
+      // Stacked: the timed people effects, Honed Mind and the heirs' counters cast SETUP.stack times in all.
+      if (kind === TargetKind.People || a === Ab.HonedMind || a === Ab.YoungHeir || a === Ab.DynastysHeir) {
+        // Not Doubt: its one-time part (faith −0.15 per cast) would cost the god its believers.
+        if (a === Ab.Doubt) continue;
+        for (let k = 1; k < SETUP.stack; k++) cast(sim, a, civ.id);
+      }
     }
   }
   sim.snapshotVersion++;
@@ -203,6 +219,9 @@ function castDuringSwipes(): (sim: Simulation) => void {
         const c = near[(weeks * 7 + k) % nearCount];
         if (sim.world.riverFlow[c] <= 0 && cast(sim, Ab.GreatRiver, c)) break;
       }
+    } else if (weeks % STACK_EVERY === 0) {
+      // A running stack grows (Requirement Gacha 7.1a): the land effect is taken off and put on again stronger.
+      restack(sim, Math.floor(weeks / STACK_EVERY) % 2 === 0 ? Ab.FertileBlessing : Ab.GratefulHearts);
     } else if (weeks % SHIFT_EVERY === 0 && flips.length > 0) {
       const c = flips[flip % flips.length];
       // Each target a step wetter, then back drier on its next turn.
@@ -230,6 +249,17 @@ function castDuringSwipes(): (sim: Simulation) => void {
       }
     }
   };
+}
+
+/** Casts `ability` once more on the target of its first running effect (the stack rises by one). */
+function restack(sim: Simulation, ability: number): void {
+  const g = sim.gacha;
+  for (let i = 0; i < g.effAbility.length; i++) {
+    if (g.effAbility[i] === ability && g.effGod[i] === PLAYER_GOD) {
+      cast(sim, ability, g.effTarget[i]);
+      return;
+    }
+  }
 }
 
 /** Whether a shift of `c` wetter is valid now and its biome comes back with a shift drier (Plains, Forest, Jungle, Savanna...). */

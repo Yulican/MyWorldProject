@@ -270,7 +270,7 @@ test('the war scenario draws 32 armies: real ones plus map-only decoys that keep
 });
 
 test('the gacha scenario casts all kinds of abilities and keeps the land changing during the swipes', async () => {
-  const { createSimulation, generateWorld, livingCivilizations, peopleEffects, stepSimulationPart, stepSimulation, TICKS_PER_YEAR } = await import('../sim');
+  const { Ab, createSimulation, generateWorld, livingCivilizations, peopleEffects, stepSimulationPart, stepSimulation, TICKS_PER_YEAR } = await import('../sim');
   const { castGacha, gachaDuringSwipes } = await import('./castGacha');
   const sim = createSimulation(generateWorld({ seed: 5 }));
   for (let t = 0; t < 80 * TICKS_PER_YEAR; t++) stepSimulation(sim);
@@ -296,6 +296,17 @@ test('the gacha scenario casts all kinds of abilities and keeps the land changin
   assert.ok(shifted > 0 && river > 0, 'biomes shifted and new rivers flow');
   assert.ok(sim.economy.half > slots, 'the slot arrays grew');
   for (const civ of livingCivilizations(sim)) assert.ok(peopleEffects(sim, civ.id).length > 0, `${civ.name} has god effects`);
+  // Stacks (Requirement Gacha 7.1a): Fertile Blessing and the people effects cast 4 times on the same targets.
+  const stackOf = (ability: number) => {
+    let k = 0;
+    for (let i = 0; i < sim.gacha.effAbility.length; i++) if (sim.gacha.effAbility[i] === ability) k = Math.max(k, sim.gacha.effStack[i]);
+    return k;
+  };
+  assert.equal(stackOf(Ab.FertileBlessing), 4, 'Fertile Blessing ×4');
+  assert.ok(livingCivilizations(sim).some((c) => peopleEffects(sim, c.id).some((e) => e.ability === Ab.GoldenHarvest && e.stack === 4)), 'Golden Harvest ×4');
+  assert.ok(livingCivilizations(sim).some((c) => sim.leaders.youngHeir[c.id] >= 2), 'Young Heir counts several successors');
+  const blessing = stackOf(Ab.FertileBlessing);
+  const grateful = stackOf(Ab.GratefulHearts);
   assert.equal(SCENARIOS.gacha.gacha, true);
   assert.equal(scenarioFromUrl('myworld://benchmark?scenario=gacha'), 'gacha');
 
@@ -322,10 +333,11 @@ test('the gacha scenario casts all kinds of abilities and keeps the land changin
   assert.ok(burningWeeks > 1.5 * TICKS_PER_YEAR, `fires burn most weeks (${burningWeeks})`);
   assert.ok(sim.gacha.landTotal - before > 50, 'the land keeps changing');
   assert.ok(natural > 0, `biomes change naturally, accelerated (${natural})`);
+  assert.ok(stackOf(Ab.FertileBlessing) > blessing && stackOf(Ab.GratefulHearts) > grateful, 'running stacks grow during the swipes');
 });
 
 test('the faiths scenario fills the religion slots and puts vassals and countdowns on the map', async () => {
-  const { BLOCS, MAXR, createSimulation, generateWorld, stepSimulation, TICKS_PER_YEAR } = await import('../sim');
+  const { BLOCS, MAXR, RIVALS, createSimulation, generateWorld, stepSimulation, TICKS_PER_YEAR } = await import('../sim');
   const { spreadFaiths, faithModeForSwipe, FAITH_MODES } = await import('./spreadFaiths');
   const sim = createSimulation(generateWorld({ seed: 5 }));
   // Aged as the scenario is (300 years): realms large enough for vassals and countdowns.
@@ -348,5 +360,12 @@ test('the faiths scenario fills the religion slots and puts vassals and countdow
   const shown = new Set<number>();
   for (let i = 0; i < DIRECTION_COUNT_SWIPES; i++) shown.add(faithModeForSwipe(i).id);
   assert.equal(shown.size, FAITH_MODES.length, 'Faith, Loyalty and Political within a world');
+  // Rival gods (Requirement Religion 12): 3 awake with charges, and they cast once a year during the swipes.
+  const gods = () => sim.gods.alive.reduce((n, a) => n + a, 0);
+  const casts = () => sim.gods.casts.reduce((n, c) => n + c, 0);
+  assert.equal(gods(), RIVALS.maxRivals, 'rival gods awake');
+  const cast0 = casts();
+  for (let t = 0; t < 2 * TICKS_PER_YEAR; t++) stepSimulation(sim);
+  assert.ok(casts() >= cast0 + 2, `the rivals cast (${cast0} → ${casts()})`);
 });
 const DIRECTION_COUNT_SWIPES = 80;
