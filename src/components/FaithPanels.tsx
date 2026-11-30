@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   MANDATE,
   RELIGION,
+  RIVALS,
   TickPart,
   civFaith,
   civMandate,
@@ -32,7 +33,9 @@ function useYearKey(sim: Simulation): string {
   const year = simulationYear(sim);
   const settled = sim.part === TickPart.Start;
   const charges = sim.gacha.charges.reduce((n, c) => n + c, 0);
-  return `${year}:${settled ? 1 : 0}:${charges}:${sim.religion.version}:${sim.mandate.version}`;
+  // A rival god awakes or dies at the year's start, and casts once a year (Requirement Religion 12).
+  const gods = `${sim.gods.alive.join('')}:${sim.gods.casts.reduce((n, c) => n + c, 0)}`;
+  return `${year}:${settled ? 1 : 0}:${charges}:${gods}:${sim.religion.version}:${sim.mandate.version}`;
 }
 
 /** The color of a religion slot on the map (Faith · Religions). */
@@ -83,7 +86,9 @@ export function FaithsPanel({ sim, onClose, focus, onFocus }: FaithsProps) {
           A religion gains a trait every {RELIGION.newEvery} years while it has a free slot (more slots with age);
           its traits grow through what its peoples live through and act on every people by the share that follows it.
           Tension grows with wars between its peoples and with its size; a tense faith may split, and a heresy spreads
-          from one settlement. Small faiths die out; related ones may merge.
+          from one settlement. Small faiths die out; related ones may merge. A faith of {RIVALS.awakeBelievers} believers or
+          more for {RIVALS.awakeYears} years may awaken a rival god (at most {RIVALS.maxRivals} at once): it gathers Faith
+          from its believers and casts abilities as you do, on any people, yours too. It dies with its faith.
         </Text>
       </ScrollView>
     </View>
@@ -96,7 +101,9 @@ function ReligionBlock({ religion: r, focused, expanded, onPress }: { religion: 
       <View style={styles.rowHeader}>
         <View style={[styles.swatch, { backgroundColor: religionColor(r.id) }]} />
         <Text style={styles.name}>{r.name}</Text>
-        <Text style={[styles.tag, r.god === 'You' && styles.tagYou]}>{r.god === 'You' ? 'Your faith' : 'No god'}</Text>
+        <Text style={[styles.tag, r.god === 'You' && styles.tagYou, r.god === 'Rival god' && styles.tagRival]}>
+          {r.god === 'You' ? 'Your faith' : r.god === 'Rival god' ? 'Rival god' : 'No god'}
+        </Text>
       </View>
       <Text style={styles.line}>
         {r.believers} believers ({pct(r.share)} of all people) · {r.age} year{r.age === 1 ? '' : 's'} old
@@ -109,7 +116,7 @@ function ReligionBlock({ religion: r, focused, expanded, onPress }: { religion: 
         {r.peoples.length > 0 ? r.peoples.map((p) => `${p.name} ${pct(p.share)}`).join(' · ') : 'No people follows it yet'}
       </Text>
       <Text style={styles.muted}>
-        Traits {r.traits.length}/{r.slots}
+        {r.traits.length > r.slots ? `Traits ${r.traits.length} (${r.slots} slots, ${r.traits.length - r.slots} more from the gods)` : `Traits ${r.traits.length}/${r.slots}`}
         {r.traits.length < r.slots ? ` · next trait in ${r.yearsToNextTrait} year${r.yearsToNextTrait === 1 ? '' : 's'}` : ''}
         {r.traits.length > 0 && !expanded ? ` · ${r.traits.map((t) => `${t.name} ${roman(t.level)}`).join(', ')}` : ''}
       </Text>
@@ -118,7 +125,7 @@ function ReligionBlock({ religion: r, focused, expanded, onPress }: { religion: 
           <View key={t.id} style={styles.trait}>
             <Text style={styles.item}>
               {t.name} {roman(t.level)}
-              {t.byGod && <Text style={styles.godTag}>{'  by you'}</Text>}
+              {t.byGod && <Text style={styles.godTag}>{'  by a god'}</Text>}
               <Text style={styles.about}>{`  ${t.theme} · ${t.about}`}</Text>
             </Text>
             <Text style={styles.status}>
@@ -348,6 +355,7 @@ const styles = StyleSheet.create({
   name: { color: colors.panelText, fontSize: 16, fontWeight: '700' },
   tag: { color: colors.panelMuted, fontSize: 12 },
   tagYou: { color: colors.accent, fontWeight: '600' },
+  tagRival: { color: GOD_TEXT, fontWeight: '600' },
   line: { color: colors.panelText, fontSize: 13, marginTop: 4 },
   muted: { color: colors.panelMuted, fontSize: 12, marginTop: 2 },
   tense: { color: TENSE_TEXT },

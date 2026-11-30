@@ -14,6 +14,7 @@ import {
 } from '../sim';
 import { LEADER, NATURAL_SLOTS } from '../sim/society/leaders';
 import { colors, spacing } from '../theme';
+import { effectLine, honedText } from '../utils/godEffectText';
 
 /** A met part of the goal. */
 const MET_TEXT = '#6fbf73';
@@ -44,7 +45,8 @@ export function LeaderPanel({ sim, onClose }: Props) {
   // The year's number changes a tick part before the leaders' year does: read again once that tick is complete.
   const settled = sim.part === TickPart.Start;
   // The god's casts change a leader at once: read again with every change of the player's charges too.
-  const charges = sim.gacha.charges.reduce((n, c) => n + c, 0);
+  // The rival gods' casts too (their count: once a year each, Requirement Religion 12.2).
+  const charges = `${sim.gacha.charges.reduce((n, c) => n + c, 0)}:${sim.gods.casts.reduce((n, c) => n + c, 0)}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- year, settled and charges say when the simulation's leaders changed
   const leader = useMemo(() => (self ? leaderOf(sim, self) : null), [sim, self, year, settled, charges]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
@@ -82,10 +84,10 @@ export function LeaderPanel({ sim, onClose }: Props) {
         {leader && <LeaderBlock leader={leader} people={people} />}
         {god.length > 0 && (
           <>
-            <Text style={styles.section}>Your doing</Text>
+            <Text style={styles.section}>Divine effects</Text>
             {god.map((e) => (
               <Text key={e.ability} style={styles.effect}>
-                {e.name}: {ABILITIES[e.ability].about}
+                {effectLine(e)}: {ABILITIES[e.ability].about}
               </Text>
             ))}
           </>
@@ -124,7 +126,7 @@ function LeaderBlock({ leader, people }: { leader: LeaderInfo; people: string })
 
       <Text style={styles.section}>
         Traits ({natural} of {MAX_TRAITS}
-        {given > 0 ? `, +${given} from you` : ''})
+        {given > 0 ? `, +${given} from the gods` : ''})
       </Text>
       {traits.map((t) => (
         <TraitBlock key={t.id} trait={t} />
@@ -148,8 +150,8 @@ function TraitBlock({ trait }: { trait: LeaderTrait }) {
     <View style={styles.block}>
       <Text style={styles.item}>
         {trait.name}
-        {trait.byGod && <Text style={styles.godTag}>{'  '}from you</Text>}
-        {trait.honed && <Text style={styles.godTag}>{'  '}honed ×1.5</Text>}
+        {trait.byGod && <Text style={styles.godTag}>{'  '}from a god</Text>}
+        {trait.honed && <Text style={styles.godTag}>{'  '}{honedText(trait.honedStack, trait.honedFactor)}</Text>}
         <Text style={styles.about}>
           {'  '}
           {trait.about}

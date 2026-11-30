@@ -11,12 +11,12 @@ import {
   peopleEffects,
   vassalOf,
   simulationYear,
-  type GodEffect,
   type CivMilitary,
   type Civilization,
   type Simulation,
 } from '../sim';
 import { colors, spacing } from '../theme';
+import { effectLine } from '../utils/godEffectText';
 
 /** Chronicle entries shown, newest first. */
 const CHRONICLE_LENGTH = 12;
@@ -80,7 +80,7 @@ export function CivPanel({ sim, onClose, onDiplomacy, onGovernment, onLeader, on
             key={civ.id}
             civ={civ}
             military={civMilitary(sim, civ.id)}
-            god={peopleEffects(sim, civ.id)}
+            god={peopleEffects(sim, civ.id).map((e) => effectLine(e, (r) => sim.religion.name[r]))}
             mother={sim.civs[vassalOf(sim, civ.id)]?.name ?? null}
           />
         ))}
@@ -130,7 +130,7 @@ function TrendChart({ population, believers }: { population: number[]; believers
   );
 }
 
-function CivRow({ civ, military, god, mother }: { civ: Civilization; military: CivMilitary; god: readonly GodEffect[]; mother: string | null }) {
+function CivRow({ civ, military, god, mother }: { civ: Civilization; military: CivMilitary; god: readonly string[]; mother: string | null }) {
   return (
     <View style={styles.civ}>
       <View style={styles.civHeader}>
@@ -145,9 +145,10 @@ function CivRow({ civ, military, god, mother }: { civ: Civilization; military: C
         {cultureText(civ)}
       </Text>
       <Text style={styles.stats}>{militaryText(military)}</Text>
+      {/* Stacks are shared by you and the rival gods (Requirement Gacha 7.1a): the casts behind one aren't told apart. */}
       {god.length > 0 && (
         <Text style={styles.god}>
-          Your doing: {god.map((e) => `${e.name} (${e.yearsLeft} year${e.yearsLeft === 1 ? '' : 's'} left)`).join(' · ')}
+          Divine effects: {god.join('; ')}
         </Text>
       )}
 

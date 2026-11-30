@@ -28,6 +28,7 @@ import {
   pullGacha,
   pullPrice,
   resetGodCiv,
+  runningStack,
   shiftedBiome,
   updateWorship,
   validTargets,
@@ -233,7 +234,11 @@ test('Fertile Blessing: fertility of 7 hexes to capacity x1.25 (at most 1) for 2
   area.forEach((c, i) => assert.ok(Math.abs(w.resourceCapacity[c * RESOURCE_COUNT] - Math.min(1, cap0[i] * Math.pow(1.25, 1.5))) < 1e-5));
   const e = hexEffects(sim, center)[0];
   assert.deepEqual([e.stack, e.factor, e.yearsLeft], [2, 1.5, 20]);
+  assert.equal(runningStack(sim, Ab.FertileBlessing, center), 2, 'the cast bar reads the running stack');
+  assert.equal(runningStack(sim, Ab.FertileBlessing, area[1]), 0, 'only on the same center');
+  assert.equal(runningStack(sim, Ab.Drought, center), 0);
   endEffectsNow(sim);
+  assert.equal(runningStack(sim, Ab.FertileBlessing, center), 0);
   area.forEach((c, i) => {
     assert.equal(w.resourceCapacity[c * RESOURCE_COUNT], cap0[i]);
     assert.ok(w.resources[c * RESOURCE_COUNT] <= cap0[i]);
@@ -661,6 +666,10 @@ test('Long Life and Brittle Crown shift the age of the death roll; Young Heir an
     cast(sim, Ab.YoungHeir, civ2);
     cast(sim, Ab.DynastysHeir, civ2);
     assert.deepEqual(leaderEffects(sim, civ2).map((e) => e.name), ['Young Heir', "Dynasty's Heir"]);
+    cast(sim, Ab.YoungHeir, civ2);
+    assert.equal(runningStack(sim, Ab.YoungHeir, civ2), 2, 'the cast bar reads the successors covered');
+    assert.equal(runningStack(sim, Ab.DynastysHeir, civ2), 1);
+    assert.equal(leaderEffects(sim, civ2)[0].stack, 2);
     // Counters (7.1a): a further charge is allowed and counts for one more successor.
     assert.ok(canCast(sim, Ab.YoungHeir, civ2) && canCast(sim, Ab.DynastysHeir, civ2));
     assert.ok(validTargets(sim, Ab.YoungHeir).includes(civ2));
@@ -670,7 +679,7 @@ test('Long Life and Brittle Crown shift the age of the death roll; Young Heir an
     assert.equal(sim.leaders.counter[civ2], before + 1, 'Brittle Crown: died');
     assert.equal(sim.leaders.age0[civ2], 20, 'Young Heir');
     assert.ok([3, 15].includes(sim.leaders.attr[civ2 * ATTR_SLOTS]), "Dynasty's Heir inherits though LEADER.inherit is 0");
-    assert.equal(sim.leaders.youngHeir[civ2], 0);
+    assert.equal(sim.leaders.youngHeir[civ2], 1, 'the second Young Heir covers the next successor');
     assert.equal(sim.leaders.heirInherits[civ2], 0);
     assert.equal(sim.leaders.ageShift[civ2], 0, 'the shift ends with the leader');
     assert.ok(canCast(sim, Ab.YoungHeir, civ2) && canCast(sim, Ab.DynastysHeir, civ2), 'for the next successor again');

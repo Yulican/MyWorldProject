@@ -32,6 +32,7 @@ import {
 import { FIRST_LUXURY, LUXURY_COUNT, STORED_COUNT } from '../sim/society/buildings';
 import { TROOP_GOOD } from '../sim/society/military';
 import { colors, spacing } from '../theme';
+import { effectLabel, effectTime } from '../utils/godEffectText';
 
 type Props = {
   world: World;
@@ -150,9 +151,9 @@ export function HexInfoPanel({ world, cell, civName, civNameAt, supply, economy,
           {deposit && <Row label="Deposit" value={`${deposit.name} (${deposit.category})`} />}
           {god && god.length > 0 && (
             <>
-              <Text style={styles.section}>The god’s effects</Text>
+              <Text style={styles.section}>Divine effects</Text>
               {god.map((e, i) => (
-                <Row key={i} label={e.name} value={e.yearsLeft > 0 ? `${e.yearsLeft} year${e.yearsLeft > 1 ? 's' : ''} left` : 'burning now'} />
+                <Row key={i} label={effectLabel(e)} value={effectTime(e)} />
               ))}
             </>
           )}
@@ -207,8 +208,8 @@ export function HexInfoPanel({ world, cell, civName, civNameAt, supply, economy,
                 <Row key={g.name} label={g.name} value={`${Math.floor(g.stock)} in stock${g.covered ? ' · enough for everyone' : ''}`} />
               ))}
               <Text style={styles.note}>
-                Satisfaction moves a quarter of the way to its target each year. “Divine” is your doing: Grateful
-                Hearts and Restless Spirits on the people (at most ±15). “Creed” comes from the traits of the
+                Satisfaction moves a quarter of the way to its target each year. “Divine” is the gods’ doing, yours
+                and the rival gods’: Grateful Hearts and Restless Spirits on the people (at most ±15). “Creed” comes from the traits of the
                 faiths the people follow. Satisfied settlements have more children and harvest more; unhappy ones
                 send people away and lose loyalty.
               </Text>

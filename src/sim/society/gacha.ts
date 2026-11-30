@@ -1328,6 +1328,22 @@ export function leaderEffects(sim: Simulation, civ: number): GodEffect[] {
 }
 
 /**
+ * The stack the player's next cast of `ability` on `target` raises (Requirement Gacha 7.1a; the cast bar shows it):
+ * the running timed effect's stack (shared with the rival gods; Prophet's Light: the player's own), the successors
+ * still covered for Young Heir / Dynasty's Heir, else 0 (nothing running, a one-time ability, or Honed Mind and Long
+ * Life / Brittle Crown, whose stack the panel can't name before the cast). Read-only, no allocation.
+ */
+export function runningStack(sim: Simulation, ability: number, target: number): number {
+  if (ability === Ab.YoungHeir) return target > 0 && target < LEADER_CIVS ? sim.leaders.youngHeir[target] : 0;
+  if (ability === Ab.DynastysHeir) return target > 0 && target < LEADER_CIVS ? sim.leaders.heirInherits[target] : 0;
+  const g = sim.gacha;
+  for (let i = 0; i < MAX_EFFECTS; i++) {
+    if (g.effAbility[i] === ability && g.effTarget[i] === target && g.effGod[i] === PLAYER_GOD) return g.effStack[i];
+  }
+  return 0;
+}
+
+/**
  * Hexes the map must redraw since it saw `seenTotal` changes (Gacha.landTotal): into `out`, returns the
  * count, or -1 when it fell more than LAND_CHANGES behind (redraw everything). No allocation.
  */

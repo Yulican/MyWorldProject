@@ -187,6 +187,27 @@ test('a save from before religions and the Mandate (version 2) starts a new worl
   assert.equal(getSaveState().saved, null);
 });
 
+test('a save from before religion step 2 (version 3: 24 traits, no rival gods) starts a new world with the message', async () => {
+  const { SAVE_VERSION } = await import('../sim');
+  assert.ok(SAVE_VERSION >= 4);
+  resetSaveGame();
+  const slot = memorySlot();
+  startSaveGame(slot, { timerless: true });
+  const save = saveFromMenu();
+  finishSlicedSaveNow();
+  assert.ok(await save);
+  const old = slot.bytes!.slice();
+  new DataView(old.buffer).setUint32(4, 3, true);
+  slot.bytes = old;
+  resetSaveGame();
+  assert.doesNotThrow(() => startSaveGame(slot, { timerless: true }));
+  assert.ok(getGameState().sim);
+  assert.equal(getSaveState().message, 'Saved world could not be loaded. A new world was started.');
+  assert.equal(getSaveState().saved, null);
+  assert.equal(await loadFromMenu(), false, 'Load refuses it too');
+  assert.equal(slot.bytes, old, 'the old save stays in place');
+});
+
 test('after New World the first autosave asks; "Keep old save" turns autosave off until a manual Save', async () => {
   resetSaveGame();
   const slot = memorySlot();

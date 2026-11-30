@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { ABILITIES, Ab, MAXR, SHIFT_DRIER, SHIFT_WETTER, TIER_NAMES, TargetKind, livingCivilizations, type Simulation } from '../sim';
+import { ABILITIES, Ab, MAXR, SHIFT_DRIER, SHIFT_WETTER, TIER_NAMES, TargetKind, livingCivilizations, runningStack, type Simulation } from '../sim';
+import { castStackText, countsSuccessors } from '../utils/godEffectText';
 import { religionColor } from './FaithPanels';
 import { colors, spacing } from '../theme';
 import { TIER_COLORS } from './GachaPanel';
@@ -37,6 +38,8 @@ export function CastBar({ sim, cast, valid, onOption, onPick, onConfirm, onCance
   const religions = onReligion ? livingReligions(sim) : [];
   const civs = onHex || onReligion ? [] : livingCivilizations(sim).sort((a, b) => Number(b.worshipsPlayer) - Number(a.worshipsPlayer) || b.population - a.population);
   const chosen = cast.target >= 0 ? targetName(sim, cast.ability, cast.target) : null;
+  // A target with the effect running stays valid: the cast raises its stack (Requirement Gacha 7.1a).
+  const stacked = cast.target >= 0 ? castStackText(cast.ability, runningStack(sim, cast.ability, cast.target)) : '';
 
   return (
     <View style={styles.bar}>
@@ -49,7 +52,7 @@ export function CastBar({ sim, cast, valid, onOption, onPick, onConfirm, onCance
           </Text>
           <Text style={styles.line}>
             {chosen
-              ? `Target: ${chosen}`
+              ? `Target: ${chosen}${stacked ? ` · ${stacked}` : ''}`
               : covenantFirst
                 ? `First: the ${covenantFirst}. Now choose the religion to merge it with.`
                 : onHex
@@ -100,6 +103,7 @@ export function CastBar({ sim, cast, valid, onOption, onPick, onConfirm, onCance
         <ScrollView horizontal style={styles.chips} contentContainerStyle={styles.chipRow} showsHorizontalScrollIndicator={false}>
           {civs.map((civ) => {
             const ok = valid.has(civ.id);
+            const k = runningStack(sim, cast.ability, civ.id);
             return (
               <Pressable
                 key={civ.id}
@@ -108,6 +112,7 @@ export function CastBar({ sim, cast, valid, onOption, onPick, onConfirm, onCance
               >
                 <View style={[styles.swatch, { backgroundColor: civ.color }]} />
                 <Text style={styles.chipText}>{civ.name}</Text>
+                {k > 0 && <Text style={styles.chipStack}>{countsStack(cast.ability, k)}</Text>}
               </Pressable>
             );
           })}
@@ -130,6 +135,11 @@ export function CastBar({ sim, cast, valid, onOption, onPick, onConfirm, onCance
       </View>
     </View>
   );
+}
+
+/** A people chip's running stack: "×2", or the successors covered for the heirs ("+2"). */
+function countsStack(ability: number, k: number): string {
+  return countsSuccessors(ability) ? `+${k}` : `×${k}`;
 }
 
 /** The living religions, the player's first, then by believers. */
@@ -225,6 +235,7 @@ const styles = StyleSheet.create({
   chipActive: { borderWidth: 2, borderColor: colors.accent },
   chipOff: { opacity: 0.4 },
   chipText: { color: colors.panelText, fontSize: 13, fontWeight: '600' },
+  chipStack: { color: colors.accent, fontSize: 12, fontWeight: '700' },
   swatch: { width: 12, height: 12, borderRadius: 6 },
   message: { color: '#ff9b7a', fontSize: 13, marginTop: spacing.sm },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, marginTop: spacing.sm },

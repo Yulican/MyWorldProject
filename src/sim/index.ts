@@ -104,6 +104,7 @@ export {
   nextPullPrice,
   peopleEffects,
   religionAt,
+  runningStack,
   pullGacha,
   pullPrice,
   shiftedBiome,
