@@ -1,6 +1,8 @@
 # Requirement: Religion
 
-Stand: **(Chronik-Regel 9 angepasst) simuliert, freigegeben zur Umsetzung (Schritt 1)** (24 Welten, Kandidat „ab“). Alle Zahlen dieses Dokuments für Schritt 1 (Abschnitte 2–11) sind der eingefrorene Satz „ab“ (Ergebnisse: Abschnitt 16); Feinschliff nur noch in der Umsetzung mit `sim-analyst`. Abschnitt 8 (Gacha-Fähigkeiten 26–30) und Schritt 2 (Abschnitt 12, Rivalen-Götter: Regeln vom Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend) bleiben Entwurf mit vorläufigen Zahlen; mit „Offen:“ markierte Punkte sind noch nicht entschieden. Grundregeln vom Nutzer entschieden: Religion als eigenes Objekt (höchstens 16, eine je Einwohner), Eigenschaften-Pool nach dem Muster der Anführer-Attribute, Ausbreitung, Spaltung und Verschmelzung auch für die Religion des Spielers, Tod, Spaltung beginnt in EINER Siedlung (6.1), Heresy über die Loyalität (Mandat, `Requirement Mandat.md`), Glaube im Vertrauen (6a), Heiliger Krieg (6b), Rivalen-Götter als Schritt 2. Ablauf: Design → Simulation (`sim-analyst`) → Umsetzung. Spieltexte sind Englisch („Faith“, „Faiths“, „Religion“, Namen der Eigenschaften).
+Stand: **(Chronik-Regel 9 angepasst) simuliert, freigegeben zur Umsetzung (Schritt 1)**; **Erweiterung „38 Eigenschaften, mehr Plätze, Stapeln der Fähigkeiten“ (Abschnitte 4.1–4.3, 8, 10–12): Regeln entschieden, Zahlen Startwerte, Simulation ausstehend** (24 Welten, Kandidat „ab“). Alle Zahlen dieses Dokuments für Schritt 1 (Abschnitte 2–11) sind der eingefrorene Satz „ab“ (Ergebnisse: Abschnitt 16); Feinschliff nur noch in der Umsetzung mit `sim-analyst`. Abschnitt 8 (Gacha-Fähigkeiten 26–30) und Schritt 2 (Abschnitt 12, Rivalen-Götter: Regeln vom Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend) bleiben Entwurf mit vorläufigen Zahlen; mit „Offen:“ markierte Punkte sind noch nicht entschieden. Grundregeln vom Nutzer entschieden: Religion als eigenes Objekt (höchstens 16, eine je Einwohner), Eigenschaften-Pool nach dem Muster der Anführer-Attribute, Ausbreitung, Spaltung und Verschmelzung auch für die Religion des Spielers, Tod, Spaltung beginnt in EINER Siedlung (6.1), Heresy über die Loyalität (Mandat, `Requirement Mandat.md`), Glaube im Vertrauen (6a), Heiliger Krieg (6b), Rivalen-Götter als Schritt 2. Ablauf: Design → Simulation (`sim-analyst`) → Umsetzung. Spieltexte sind Englisch („Faith“, „Faiths“, „Religion“, Namen der Eigenschaften).
+
+**Erweiterung (Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend):** (1) Pool **38 statt 24 Eigenschaften** in 10 Themen (neu: 25–32 je eine pro bisherigem Thema, Themen „Lore“ und „Guilds & Craft“ mit 33–38; 4.2, 4.3: 21 Ausschlusspaare). (2) Plätze: natürlich bis **7** (Religion 0 bis **9**), durch Fähigkeiten **ohne Maximum** (4.1). (3) Fähigkeiten **stapeln** (`Requirement Gacha.md` §7.1a), „Ersetzen statt Stapeln“ entfällt (8, 12.2). Die Abschnitte 14–16 beschreiben den eingefrorenen Satz „ab“ (24 Eigenschaften) und gelten für die Erweiterung als Ausgangsstand; die Zahlen des Satzes „ab“ bleiben, bis `sim-analyst` die Erweiterung gemessen hat.
 
 Baut auf `Game Design Gott einer Zivilisation` (Abschnitte 5, 7, 8 und 9: Glaube, Gott, Rivalen, Spielende), `Requirement Anführer.md` (Hebelsatz, Attribute als Vorbild), `Requirement Gacha.md` (Faith, Pool, Gott-Schicht, Andacht §7.7), `Requirement Zufriedenheit.md`, `Requirement Diplomatie.md`, `Requirement Krieg.md`, `Requirement Kartenmodi.md` und `Requirement Speichern und Laden.md` auf.
 
@@ -41,36 +43,36 @@ Das Vorbild sind die 25 Attribute der Anführer (`Requirement Anführer.md` §4)
 
 | Regel | Startwert |
 |---|---|
-| Pool | **24 Eigenschaften** in 8 Themen zu je 3: War, Fertility, Order, Mission, Openness, Asceticism, Ancestors, Sea & Wandering |
-| Plätze | **2 bei Gründung, dann +1 je 20 Jahre Alter** (Alter 20: 3, 40: 4, 60: 5); natürlich **höchstens 5**. Der Gott darf darüber hinaus bis **7** geben (Fähigkeiten, Abschnitt 8) |
+| Pool | **38 Eigenschaften** in 10 Themen: War, Fertility, Order, Mission, Openness, Asceticism, Ancestors, Sea & Wandering (je 4) sowie Lore und Guilds & Craft (je 3); die Nummern 1–24 sind der bisherige Satz, 25–38 neu |
+| Plätze | **2 bei Gründung, dann +1 je 20 Jahre Alter** (Alter 20: 3, 40: 4, 60: 5, 100: 7); natürlich **höchstens 7**, die Religion des Spielers (Religion 0) **höchstens 9** (Alter 140). **Über Fähigkeiten** (Blessed Doctrine, Spark of a New Faith, Sunder the Faith, Verschmelzung) gibt es **kein Maximum**: begrenzt nur durch die Größe des Pools (38) und die Ausschlusspaare (4.3). Die Slot-Arrays haben **je Religion 38 Plätze** (Eigenschafts-Id als Index) |
 | Stufen | jede Eigenschaft hat eine **Stufe 1–3**: Stufe 1 wirkt zu **×0,5**, Stufe 2 zu **×1,0**, Stufe 3 zu **×1,5** der Abweichung vom Grundwert (additiv: Abweichung × Faktor; multiplikativ: Faktor^Stufenfaktor, wie Honed Mind, `Requirement Gacha.md` §7.8). Die Tabelle 4.2 nennt die Wirkung bei **Stufe 2** |
 | Fortschritt | je Eigenschaft ein Fortschritt 0..100 zur nächsten Stufe (4.5) |
 | Ausschlusspaare | 4.3: eine Religion bekommt nie zwei einander ausschließende Eigenschaften (auch nicht über Spaltung, Verschmelzung oder Gott) |
-| Anzahl im Mittel | zu Beginn 2, im Alter von 60 Jahren 5; Religionen sind also **verschieden, aber nie leer** |
+| Anzahl im Mittel | zu Beginn 2, im Alter von 60 Jahren 5, im Alter von 100 Jahren 7; Religionen sind also **verschieden, aber nie leer** |
 
-### 4.2 Pool (24)
+### 4.2 Pool (38)
 
 „Wirkung“ nennt die Hebel (`L.*`, `Requirement Anführer.md` §9) bei Stufe 2 und volle Anhängerschaft (4.4 skaliert mit dem Anteil im Volk). **R-Hebel** sind Hebel der Religion selbst (4.4, Abschnitt 5): `pull` (Anziehung auf Nachbarn), `carry` (Glaube, den Siedler, Händler und Soldaten mitnehmen), `hold` (Widerstand gegen Bekehrung und Vergessen), `devotion` (Andacht je Jahr), `suppress` (Druck auf Fremdgläubige), `merge` und `schism` (Faktoren der Chancen in 6).
 
 | Nr. | Name | Thema | Wirkung (Stufe 2) | Kommt dazu durch (60 % Erlebtes, 4.5) | Schließt aus |
 |---|---|---|---|---|---|
-| 1 | Holy War | War | Kriegswurf +10 Punkte; Stärke ×1,10; Zufriedenheit −1 | Kriege (erklärt oder geführt), gewonnener Krieg, **Fremdglaube ≥ 20 % im Volk** (Nachbarn fremden Glaubens); Gründerkultur Warlike; Gründer-Attribut Warmonger | 2 |
-| 2 | Peacemakers | War | Kriegswurf ×0,6; Grenze öffnen schon 5 Vertrauen früher; Zufriedenheit +1 (Vertrauen nur über „Faith“, 6a) | Frieden (10 Jahre ohne Krieg); Gründer Pacifist | 1, 3 |
+| 1 | Holy War | War | Kriegswurf +10 Punkte; Stärke ×1,10; Zufriedenheit −1 | Kriege (erklärt oder geführt), gewonnener Krieg, **Fremdglaube ≥ 20 % im Volk** (Nachbarn fremden Glaubens); Gründerkultur Warlike; Gründer-Attribut Warmonger | 2, 34 |
+| 2 | Peacemakers | War | Kriegswurf ×0,6; Grenze öffnen schon 5 Vertrauen früher; Zufriedenheit +1 (Vertrauen nur über „Faith“, 6a) | Frieden (10 Jahre ohne Krieg); Gründer Pacifist | 1, 3, 25 |
 | 3 | Martyrs' Creed | War | Schlachtverluste ×0,8; Aufgabe bei 30 % statt 40 %; Sold ×0,9; Kriegsmüdigkeit +2 | verlorener Krieg, belagerter Sitz; Gründer Stubborn | 2 |
 | 4 | Fertility Rites | Fertility | Geburtenrate ×1,08; Zufriedenheit +1 | Frieden, neue Siedlungen; Gründerkultur Farming | 16 |
 | 5 | Harvest Covenant | Fertility | Nahrungsernte ×1,08 (`L.food`) | Hunger/Not; Gründerkultur Farming | – |
 | 6 | Hearth Blessing | Fertility | Wegkosten des Siedelns ×1,2; Zufriedenheit +2; Geburtenrate ×1,03 | Hunger/Not, Frieden; Gründer Homebody | 23 |
 | 7 | Divine Mandate | Order | Rebellionsschwelle ×1,2; Einkommensprüfung +2,5 Punkte; Zufriedenheit −0,5 (Wirkung **halbiert**) | Aufstand im eigenen Reich; Gründer Tyrant/Iron Fist | – |
-| 8 | Alms and Mercy | Order | Zufriedenheit +1,5; Sicherheitsabstand der Steuern +2,5 (Wirkung **halbiert**) | Hunger/Not, Frieden; Gründer Beloved/Generous | 9 |
+| 8 | Alms and Mercy | Order | Zufriedenheit +1,5; Sicherheitsabstand der Steuern +2,5 (Wirkung **halbiert**) | Hunger/Not, Frieden; Gründer Beloved/Generous | 9, 38 |
 | 9 | Sacred Tithe | Order | Einkommensprüfung +5 Punkte; Zufriedenheit −1 (Wirkung **halbiert**) | Handelserfolg, neue Gebäude; Gründer Tax Hawk | 8 |
 | 10 | Missionary Zeal | Mission | `pull` ×1,5, `carry` ×2; Kriegswurf +3 Punkte; **darf Heilige Kriege erklären** (6b) | neue Siedlungen, Handelserfolg, Pakt, gewonnener Krieg; Gründer Devout | 12 |
-| 11 | Inquisition | Mission | `suppress` 0,03 (Abschnitt 5); Rebellionsschwelle ×1,2; Zoll auf Fremde ×1,5; Zufriedenheit −3 | Aufstand, Fremdglaube ≥ 20 % im Volk, Krieg; Gründer Iron Fist | 13, 15 |
-| 12 | Steadfast Flock | Mission | `hold` ×1,6; Grenze schließen 5 Vertrauen früher; Zufriedenheit +1 | Bedrängnis (Gläubige an andere Religionen verloren, verfolgt, erobert); Gründer Xenophobe | 10, 13 |
-| 13 | Open Gates | Openness | Grenze öffnen 5 Vertrauen früher; `hold` ×0,8; Fremdglaube wird nicht unterdrückt; Zufriedenheit +1 (Vertrauen nur über „Faith“, 6a) | Handelserfolg, Pakt, Frieden; Gründer Silver Tongue | 11, 12 |
+| 11 | Inquisition | Mission | `suppress` 0,03 (Abschnitt 5); Rebellionsschwelle ×1,2; Zoll auf Fremde ×1,5; Zufriedenheit −3 | Aufstand, Fremdglaube ≥ 20 % im Volk, Krieg; Gründer Iron Fist | 13, 15, 29 |
+| 12 | Steadfast Flock | Mission | `hold` ×1,6; Grenze schließen 5 Vertrauen früher; Zufriedenheit +1 | Bedrängnis (Gläubige an andere Religionen verloren, verfolgt, erobert); Gründer Xenophobe | 10, 13, 28 |
+| 13 | Open Gates | Openness | Grenze öffnen 5 Vertrauen früher; `hold` ×0,8; Fremdglaube wird nicht unterdrückt; Zufriedenheit +1 (Vertrauen nur über „Faith“, 6a) | Handelserfolg, Pakt, Frieden; Gründer Silver Tongue | 11, 12, 35 |
 | 14 | Pilgrim Roads | Openness | Händlerlast ×1,15, Fahrtweite ×1,15, Menge eines Handelsabkommens ×1,2; `carry` ×1,5 | Handelserfolg; Gründer Merchant Prince | – |
 | 15 | Syncretic Spirit | Openness | `merge` ×3, `schism` ×0,5; Zufriedenheit +1 (Vertrauen nur über „Faith“, 6a) | Fremdglaube ≥ 20 % im Volk, durchgeführte Verschmelzung | 11 |
-| 16 | Ascetic Vows | Asceticism | Unterhalt aller Gebäude ×0,85; Reserve ×1,5; Geburtenrate ×0,95; `devotion` +0,01; Zufriedenheit −1 | Hunger/Not; Gründer Frugal | 4, 17 |
-| 17 | Temple Splendor | Asceticism | Zufriedenheit +3; Unterhalt ×1,1; Hauptstadt zuerst ausbauen; `devotion` +0,01 | Handelserfolg, Stadtstufe der Hauptstadt steigt; Gründer Builder | 16 |
+| 16 | Ascetic Vows | Asceticism | Unterhalt aller Gebäude ×0,85; Reserve ×1,5; Geburtenrate ×0,95; `devotion` +0,01; Zufriedenheit −1 | Hunger/Not; Gründer Frugal | 4, 17, 26 |
+| 17 | Temple Splendor | Asceticism | Zufriedenheit +3; Unterhalt ×1,1; Hauptstadt zuerst ausbauen; `devotion` +0,01 | Handelserfolg, Stadtstufe der Hauptstadt steigt; Gründer Builder | 16, 30 |
 | 18 | Stoic Endurance | Asceticism | Kriegsmüdigkeit +3; Erschöpfung +3 Jahre; Rebellionsschwelle ×1,2 | Hunger/Not, verlorener Krieg | – |
 | 19 | Ancestor Veneration | Ancestors | `hold` ×1,3; Erbe eines Attributs 50 → 80 % (Anführer, Nachfolge); Zufriedenheit +2 | Herrscherwechsel, Frieden | – |
 | 20 | Spirit Guardians | Ancestors | Verteidigungsbonus im eigenen Land +20 %; Stärke +5 %; Zufriedenheit +1 | belagerter Sitz, Schlacht im eigenen Land | – |
@@ -78,14 +80,28 @@ Das Vorbild sind die 25 Attribute der Anführer (`Requirement Anführer.md` §4)
 | 22 | Sea Gods | Sea & Wandering | Fahrtweite ×1,15; Händlerverluste ×0,7 | Handelserfolg über Häfen; Gründerkultur Seafaring | – |
 | 23 | Wayfarers' Faith | Sea & Wandering | Überlast-Faktor des Siedelns 1,0 → 0,97, Wegkosten ×0,85; `carry` ×1,5; Zufriedenheit −1 | neue Siedlungen; Gründerkultur Wandering; Gründer Pioneer | 6 |
 | 24 | Omen Readers | Sea & Wandering | bei Katastrophe (Feuer, Dürre, Überflutung, Hunger) auf den Hexfeldern der Gläubigen: Glaube +0,05 statt Verlust; Doubt wirkt nur halb; Zufriedenheit +2 | Katastrophen, Eingriffe des Gottes auf das Land der Gläubigen | – |
+| 25 | Crusader Banners | War | Stärke ×1,05 in fremdem Land; `carry` ×1,3 über Soldaten; Kriegsmüdigkeit +1 | Kriege (erklärt oder geführt), gewonnener Krieg | 2 |
+| 26 | First Fruits | Fertility | Nahrungsernte ×1,04; Reserve ×1,2 | Hunger/Not, Frieden | 16 |
+| 27 | Law of the Land | Order | Rebellionsschwelle ×1,1; Zufriedenheit +1; Heresy-Loyalitätsanteil („Glaube“, 6.4) ×0,8 | Aufstand im eigenen Reich, Herrscherwechsel | 30 |
+| 28 | Wandering Prophets | Mission | `carry` ×1,6, `pull` ×1,2; Wegkosten des Siedelns ×0,9 | neue Siedlungen, Handelserfolg | 12 |
+| 29 | Interfaith Councils | Openness | Pakt-Chance höher, Grenze öffnen 5 Vertrauen früher; `merge` ×1,5 | Pakt, Handelserfolg | 11 |
+| 30 | Hermit Monks | Asceticism | `devotion` +0,02; Unterhalt aller Gebäude ×0,92; Zufriedenheit −0,5 | Hunger/Not | 17, 27 |
+| 31 | Hall of Elders | Ancestors | Rebellionsschwelle ×1,05; `hold` ×1,15; Loyalität +1 bei Herrscherwechsel | Herrscherwechsel, Frieden | – |
+| 32 | Tide Priests | Sea & Wandering | Fahrtweite ×1,1; Verteidigung an Küsten +10 %; Katastrophenschaden ×0,8 | Handelserfolg über Häfen, Katastrophen | – |
+| 33 | Scribes' Order | Lore | Bauzeit ×0,9 (Wirkung **halbiert**); Menge eines Handelsabkommens ×1,1 (**halbiert**); `devotion` +0,01 | Handelserfolg, Herrscherwechsel | 35 |
+| 34 | Oracle's Counsel | Lore | Kriegswurf ×0,9; Doubt wirkt nur halb; Zufriedenheit +1 | Katastrophen, Frieden | 1 |
+| 35 | Forbidden Knowledge | Lore | `hold` ×1,3, `schism` ×1,3; Baukosten ×0,92; Zufriedenheit −1 | Bedrängnis (Pressure), Hunger/Not | 33, 13 |
+| 36 | Guild Blessing | Guilds & Craft | Händlerlast ×1,1; Zoll auf Fremde ×0,9; Handelswert +3 % | Handelserfolg | 38 |
+| 37 | Artisans' Patron | Guilds & Craft | Baukosten ×0,92; Unterhalt ×1,05; Zufriedenheit +1 | Handelserfolg, neue Gebäude | – |
+| 38 | Miser's Faith | Guilds & Craft | Einkommensprüfung +3 Punkte; Sold ×0,9; Zufriedenheit −1 | Handelserfolg, Hunger/Not | 36, 8 |
 
-**Handels- und Baueffekte halbiert (`tradeScale` 0,5, entschieden):** Die Abweichungen der Hebel Händlerlast, Fahrtweite, Menge eines Handelsabkommens, Händlerverluste, Zoll auf Fremde, Baukosten und Bauzeit (Pilgrim Roads, Sea Gods, Inquisition, Ancestral Wisdom, Temple Splendor usw.) werden in der Hebelschicht „Glaube“ zusätzlich mit 0,5 multipliziert. Die Tabelle nennt die Werte vor dieser Skalierung; bei Ancestral Wisdom wirken beide Halbierungen (die Tabellenwerte und `tradeScale`). **Heresy ist kein Zufriedenheitsteil mehr**, er geht nur in die Loyalität (Mandat); „Creed“ bleibt.
+**Handels- und Baueffekte halbiert (`tradeScale` 0,5, entschieden):** Die Abweichungen der Hebel Händlerlast, Fahrtweite, Menge eines Handelsabkommens, Händlerverluste, Zoll auf Fremde, Baukosten und Bauzeit (Pilgrim Roads, Sea Gods, Inquisition, Ancestral Wisdom, Temple Splendor, Tide Priests, Scribes' Order, Guild Blessing, Artisans' Patron usw.; bei Scribes' Order zusätzlich die genannte Halbierung) werden in der Hebelschicht „Glaube“ zusätzlich mit 0,5 multipliziert. Die Tabelle nennt die Werte vor dieser Skalierung; bei Ancestral Wisdom wirken beide Halbierungen (die Tabellenwerte und `tradeScale`). **Heresy ist kein Zufriedenheitsteil mehr**, er geht nur in die Loyalität (Mandat); „Creed“ bleibt.
 
 Anmerkung: Die Wirkungen sind absichtlich **groß genug, um im Panel und im Verhalten sichtbar zu sein** (Kriegswurf 10 → 20 %, Geburtenrate ±8 %). Der Satz ist in Runde „ab“ simuliert (Abschnitt 16); die Zufriedenheitswerte sind der Teilwert „Creed“ (4.4).
 
-### 4.3 Ausschlusspaare (10)
+### 4.3 Ausschlusspaare (21)
 
-1/2, 2/3, 4/16, 6/23, 8/9, 10/12, 11/13, 11/15, 12/13, 16/17. Zusätzlich gilt für Gründung und Spaltung: die Eigenschaft einer Religion passt nie zu ihrer Gegenseite aus dem Gründer-Attribut (kein Holy War für einen Pacifist-Gründer).
+1/2, 2/3, 4/16, 6/23, 8/9, 10/12, 11/13, 11/15, 12/13, 16/17 (bisher) und **11 neue**: 2/25, 12/28, 16/26, 11/29, 17/30, 27/30, 33/35, 13/35, 1/34, 36/38, 8/38. Zusätzlich gilt für Gründung und Spaltung: die Eigenschaft einer Religion passt nie zu ihrer Gegenseite aus dem Gründer-Attribut (kein Holy War für einen Pacifist-Gründer).
 
 ### 4.4 Wirkung auf Völker (Hebel, Anteil, Deckel)
 
@@ -217,7 +233,7 @@ Entschieden (Nutzer): Glaubensunterschiede ändern das **Vertrauen** (`Requireme
 | Steadfast Flock | ×1,3 | −6 | ×1,3 |
 | Missionary Zeal, übrige | 1 | 0 | 1 |
 
-  Gemischte Völker (tolerante und orthodoxe Eigenschaften zugleich) mitteln sich nach Anteil; Ausschlusspaare 4.3 verhindern die schlimmsten Widersprüche. Stufen skalieren die Abweichung wie 4.1; Missionary Zeal ändert hier bewusst nichts (er wirkt über `pull`, 5). **Keine neue Eigenschaft** im Pool (24 in 8 Themen zu je 3 bleiben, die Ausschlusspaare 4.3 reichen: Open Gates/Syncretic Spirit gegen Inquisition/Steadfast Flock; Holy War und Peacemakers schließen sich schon aus).
+  Gemischte Völker (tolerante und orthodoxe Eigenschaften zugleich) mitteln sich nach Anteil; Ausschlusspaare 4.3 verhindern die schlimmsten Widersprüche. Stufen skalieren die Abweichung wie 4.1; Missionary Zeal ändert hier bewusst nichts (er wirkt über `pull`, 5). Für die Eigenschaften 25–38 gilt: **Interfaith Councils** hat `kin` +3, `xeno` ×0,7 (wie Peacemakers, Stufe 2; Auslegung, passend zu `merge` ×1,5 und Pakt-Chance); alle übrigen neuen Eigenschaften ändern `bond`, `kin` und `xeno` nicht (Satz „ab“ für 1–24 unverändert).
 - **Deckel:** Teilwert „Faith“ **−16 bis +12** nach den Faktoren (unten −16, damit „Ketzer“ unter Inquisition feindlicher als Fremde bleiben können; Deckel unverändert aus dem Entwurf). Bündnisse (Vertrauen ≥ 80) und Pakte (≥ 40) werden damit unter gleichem Glauben leichter, unter fremdem Glauben schwerer; die Schwellen der Diplomatie ändern sich nicht (Kalibrierung, 11).
 - **Keine pauschalen Vertrauensboni mehr (Satz „ab“):** Die festen Vertrauensboni von Open Gates (+6), Peacemakers (+5) und Syncretic Spirit (+3) sind **entfernt** (Doppelzählung); Vertrauen aus Religion kommt nur noch über den Teilwert „Faith“ (`bond`, `kin`, `xeno`). Die übrigen Wirkungen dieser Eigenschaften (Grenze früher öffnen/schließen usw.) bleiben.
 - **Nicht in dieser Regel:** Gefahr (bleibt Stärke), Zoll und Handelsmengen (nur über 4.2), Krieg (heiliger Krieg: siehe 6b, Beitritt zur Rebellion über den Glauben: 6.4a).
@@ -248,14 +264,14 @@ Neue Kategorie **Faiths** (Ziel: eine Religion; Wahl in der Liste „Faiths“ o
 
 | Nr. | Name | Stufe | Ziel | Wirkung |
 |---|---|---|---|---|
-| 26 | Blessed Doctrine | Epic | Religion | gibt der Religion eine **zufällige** Eigenschaft (Ausschlüsse gelten, nicht schon vorhandene) auf **Stufe 2**; über die natürlichen Plätze hinaus erlaubt (bis 7); ist die Religion die des Spielers, ist die Eigenschaft ebenso zufällig (kein Wählen). Unzulässig, wenn alle verfügbaren Eigenschaften vorhanden oder ausgeschlossen sind |
+| 26 | Blessed Doctrine | Epic | Religion | gibt der Religion eine **zufällige** Eigenschaft (Ausschlüsse gelten, nicht schon vorhandene) auf **Stufe 2**; über die natürlichen Plätze hinaus erlaubt (**kein Maximum**, nur Pool 38 und Ausschlusspaare, 4.1); ist die Religion die des Spielers, ist die Eigenschaft ebenso zufällig (kein Wählen). **Sind alle möglichen Eigenschaften schon vorhanden** (oder ausgeschlossen), hebt sie stattdessen **eine zufällige Eigenschaft um eine Stufe** an (nicht über Stufe 3; Fortschritt 40); nur wenn auch alle auf Stufe 3 stehen, ist die Religion ein unzulässiges Ziel |
 | 27 | Lost Doctrine | Rare | Religion | entfernt eine **zufällige** Eigenschaft der Religion (nicht die einzige: unzulässig bei 1 Eigenschaft); der Platz wird frei |
 | 28 | Sunder the Faith | Epic | Siedlung | sät **sofort eine Tochterreligion in einer gewählten Siedlung** (6.1: Ort fest, Saat 50 %, breitet sich nach 6.1a aus); Ziel ist die Siedlung (Antippen), die Religion ist die dort stärkste; auch auf die eigene Religion erlaubt (der Spieler wirft selbst); unzulässig ohne freien Religionsplatz oder ohne ≥ 20 Gläubige dieser Religion in der Siedlung (Hauptstädte erlaubt) |
 | 29 | Spark of a New Faith | Epic | Volk | gründet in dem Volk **sofort eine neue Religion** (Eigenschaften nach 4.5 aus dem Gründervolk); **25 %** der Einwohner nehmen sie an (zuerst die religionslosen und schwankenden, dann Hexfelder um die Hauptstadt) mit Glauben 0,6; unzulässig ohne freien Religionsplatz oder bei weniger als 80 Einwohnern (25 % müssen mindestens 20 Gläubige ergeben, Abschnitt 3). Die Religion hat **keinen Gott** (Schritt 2: Kandidat für einen Rivalen-Gott) |
 | 30 | Covenant of One | Legendary | zwei Religionen | **verschmilzt** zwei gewählte Religionen sofort (auch Mutter und Tochter während einer Ketzerei: beendet sie; 6.2: die größere bleibt; mit Religion 0 bleibt Religion 0); zwei Zielwahlen nacheinander; unzulässig bei weniger als zwei Religionen |
 
 - Die bestehenden **Prophet's Light** (Glaube der Einwohner +0,15, Andacht +0,03) und **Doubt** (−0,15 an alle Religionen) wirken jetzt auf den Glauben an die **jeweilige** Religion: Light auf Religion 0 (bzw. die des wirkenden Gottes, Schritt 2), Doubt auf alle Religionen im Volk.
-- **Stapelregel:** Einmal-Wirkungen wirken jedes Mal; ein Eingriff erzeugt einen stillen Chronik-Eintrag („You cast … on …“, mit „by the god“ bei Eigenschaften).
+- **Stapelregel:** Fähigkeiten **stapeln** nach `Requirement Gacha.md` §7.1a (Spieler und Rivalen-Götter gleich); Einmal-Wirkungen wirken jedes Mal; ein Eingriff erzeugt einen stillen Chronik-Eintrag („You cast … on …“, mit „by the god“ bei Eigenschaften).
 - **Kosten und Pool:** unverändert (`pullPrice`, 3 je Ziehung, Dubletten erlaubt). `gachaStats` und der Benchmark `gacha` werden um die 5 Fähigkeiten erweitert (Abschnitt 11).
 
 ## 9. Anzeige (Schritt 1)
@@ -269,22 +285,23 @@ Neue Kategorie **Faiths** (Ziel: eine Religion; Wahl in der Liste „Faiths“ o
 ## 10. Datenhaltung
 
 - Je Einwohner: `religion` (`Uint8`) neben `faith` (`Float32`). Je Hexfeld: Gläubige je Religion nicht gespeichert (aus den Bewohnern, jährlich neu; nur Anzeige und Druck).
-- Je Religion (16 Plätze, flache Typed Arrays): Zustand, Name-Index, Gründungsjahr, Gründervolk, Eigenschaften (Slots 7 × Id/Stufe/Fortschritt, `Uint8`/`Int8`), Ereigniszähler (je Ereignisart, 13), Anspannung, Alter-Uhr für neue Eigenschaften, Gott (Spieler/keiner, später Rivale). Je Religion × Volk: Gläubige (16 × 9 `Int32`). Hebelsatz `faithLev` (Volk × Hebel, `Float32`), R-Hebel je Religion.
+- Je Religion (16 Plätze, flache Typed Arrays): Zustand, Name-Index, Gründungsjahr, Gründervolk, Eigenschaften (je Religion 38 Plätze, Index = Eigenschafts-Id, Stufe/Fortschritt, `Uint8`/`Int8`), Ereigniszähler (je Ereignisart, 13), Anspannung, Alter-Uhr für neue Eigenschaften, Gott (Spieler/keiner, später Rivale). Je Religion × Volk: Gläubige (16 × 9 `Int32`). Hebelsatz `faithLev` (Volk × Hebel, `Float32`), R-Hebel je Religion.
 - Eigener Zufallsgenerator „faith“ (deterministisch, verschiebt keine anderen Folgen; Schritt 2 „gods“).
-- **Speichern/Laden:** Neue Felder gehören in den Spielstand, die Formatversion `SAVE_VERSION` wird erhöht (`Requirement Speichern und Laden.md` §8); ältere Spielstände werden abgelehnt. Der Zustand der Anzeige (Panel, Modus) siehe `Requirement Kartenmodi.md` §7.
+- **Speichern/Laden:** Neue Felder gehören in den Spielstand, die Formatversion `SAVE_VERSION` wird erhöht (`Requirement Speichern und Laden.md` §8); ältere Spielstände werden abgelehnt. **Erweiterung 38 Eigenschaften und Stapeln:** die Slot-Arrays wachsen (38 statt 7 Plätze je Religion) und die Effektliste bekommt den Stapelzähler (Gacha §9): **weitere Erhöhung von `SAVE_VERSION`** (spätestens mit der Umsetzung der Erweiterung; Spielstände mit dem alten Format werden abgelehnt). Der Zustand der Anzeige (Panel, Modus) siehe `Requirement Kartenmodi.md` §7.
 - Kern ohne React, portierbar (flache Arrays), wie die Anführer.
 
 ## 11. Performance, Benchmark, Simulation
 
-- Laufende Kosten: eine jährliche Zählung der Gläubigen je Religion und Volk (ein Durchlauf über die Einwohner, wie `believers` heute), Hebelrechnung je Volk (16 Religionen × 24 Eigenschaften, nur bei Änderung), Ereigniszähler (kleine Zähler), Druck je Hexfeld im bestehenden jährlichen Glaubensschritt. Keine neue Karten-Neuzeichnung außer im Modus „Faith“ (Neuzeichnen nur, wenn die Karte ruht, `modes`-Szenario).
+- Laufende Kosten: eine jährliche Zählung der Gläubigen je Religion und Volk (ein Durchlauf über die Einwohner, wie `believers` heute), Hebelrechnung je Volk (16 Religionen × 38 Eigenschaften, nur bei Änderung), Ereigniszähler (kleine Zähler), Druck je Hexfeld im bestehenden jährlichen Glaubensschritt. Keine neue Karten-Neuzeichnung außer im Modus „Faith“ (Neuzeichnen nur, wenn die Karte ruht, `modes`-Szenario).
 - **Benchmark (Pflicht):** `modes` bekommt die neuen Untermodi; `gacha` bekommt Ladungen der 5 neuen Fähigkeiten; `unrest` und `war` prüfen Spaltungen und viele Religionen (16 aktive, jede in mehreren Völkern: Setup `spreadFaiths.ts`); alle Szenarien bleiben grün (60 fps, kein Frame über 25 ms).
 - **Simulation (`sim-analyst`, 12 Welten, 300 Jahre, gegen den Stand ohne Religionen; Tool geplant: `tools/religionStats.ts`):**
   1. **Zahl der Religionen** über die Zeit, Gründungswege (Volksglaube, Spaltung, Fähigkeit), Tod, Lebensdauer (Ziel: 3–8 lebende Religionen, keine dauerhafte 16/16, Religion 0 überlebt in ≥ 90 % der Welten bis Jahr 300).
-  2. **Eigenschaftsverteilung**: wie viele je Religion, Stufen, Verteilung der 24 (keine fehlende, keine dominante), Abschluss der Ereigniswege.
+  2. **Eigenschaftsverteilung**: wie viele je Religion, Stufen, Verteilung der 38 (keine fehlende, keine dominante; die 14 neuen im Vergleich zu den 24 alten), Abschluss der Ereigniswege.
   3. **Wirkung auf Völker**: Kriege, Bündnisse, Handel, Siedlungswachstum, Rebellionen gegen den Stand ohne Eigenschaften (Warmonger-/Pacifist-artige Völker sichtbar verschieden; Deckel wirken); Zufriedenheit „Creed“ (Spanne ±8 erreicht?).
   4. **Spaltung und Verschmelzung**: Häufigkeit, Anteil der Religion 0 (Spaltung der Spielerreligion in ≤ 30 % der Welten bis Jahr 300 und Spielende-Risiko; Anspannung als Warnung brauchbar); **Heresy** (jetzt Loyalitätsteil, Mandat): 10–30 % der Spaltungen enden in einer Rebellion (Unabhängigkeit oder Autonomie, 6.4); **Faith-Vertrauen (6a):** Verteilung des Teilwerts, Bündnisse und Pakte nach gleichem/fremdem Glauben, Doppelung mit den Vertrauens-Eigenschaften.
-  5. **Parameter** (Startwerte siehe Abschnitte 3–7): Volksglaube-Schwellen (30 % / 5 Jahre / 5 %), Fortschrittspunkte (+10 / −0,5 / −4, neue Eigenschaft 60), Plätze (2 + Alter/20), Spaltungschance, Verschmelzungschance, Todesschwelle (0,5 % / 20 Gläubige / 2 Jahre / Schonfrist 5), Druck und Bekehrung (0,1 / 0,2), `suppress` 0,03, Stufenfaktoren (0,5/1/1,5), Faith-Verlust bei Spaltung der Religion 0.
+  5. **Parameter** (Startwerte siehe Abschnitte 3–7): Volksglaube-Schwellen (30 % / 5 Jahre / 5 %), Fortschrittspunkte (+10 / −0,5 / −4, neue Eigenschaft 60), Plätze (2 + Alter/20, natürlich höchstens 7, Religion 0 höchstens 9), Spaltungschance, Verschmelzungschance, Todesschwelle (0,5 % / 20 Gläubige / 2 Jahre / Schonfrist 5), Druck und Bekehrung (0,1 / 0,2), `suppress` 0,03, Stufenfaktoren (0,5/1/1,5), Faith-Verlust bei Spaltung der Religion 0.
   6. Gacha: Verteilung der Ziehungen mit 31 Fähigkeiten, Wirkung der 5 neuen (Eingriffe auf Eigenschaften, Spaltung, Verschmelzung).
+  7. **Stapeln** (Gacha §7.1a): Verteilung der Stapelhöhen bei Spieler und Rivalen, Ausreißer (Teilwert „Divine“ ±15 erreicht? Hebel an natürlichen Grenzen?), Wirkung von Rivalen-Stapeln auf Völker des Spielers; Eigenschaften über 7 Plätze hinaus (Blessed Doctrine in Serie): Größe der Hebelwirkung, Deckel 4.4 wirken?
 
 ## 12. Schritt 2: Rivalen-Götter
 
@@ -303,7 +320,7 @@ Stand: Entwurf, Regeln vom Nutzer entschieden; **alle Zahlen sind Startwerte, Si
 
 - Ein Rivale sammelt **Faith wie der Spieler** (0,001 je Gläubigem seiner Religion und Tick) und zieht zum **selben Preis** (`75 · n^1,8`) aus **demselben Pool** (alle 31 Fähigkeiten). **Eigener Ziehungszähler `pulls` je Gott, Start 0**; Faith und `charges` je Gott (Gott-Index, `Requirement Gacha.md` §2).
 - **Ziehen:** automatisch, sobald der Gott sich die nächste Ziehung leisten kann. **Einsatz:** höchstens **1 Einsatz je Gott und Jahr**. Alles läuft **jährlich** mit dem eigenen Zufallsstrom **„gods“** (RNG, deterministisch je Seed).
-- **Dieselben Fähigkeitsregeln wie beim Spieler** (Zielprüfer, Gott-Schicht, Ersetzen statt Stapeln). **Keine Wiederholungssperre:** ein Gott darf dieselbe Fähigkeit auf dasselbe Ziel erneut einsetzen, solange sie noch wirkt (Ersetzen nach den normalen Regeln). **Kein Deckel** für schädliche Fähigkeiten gegen ein einzelnes Volk. Er darf auf **alle** Völker wirken, auch auf die des Spielers.
+- **Dieselben Fähigkeitsregeln wie beim Spieler** (Zielprüfer, Gott-Schicht, **Stapeln** nach `Requirement Gacha.md` §7.1a: Spieler und Rivalen teilen einen Stapel je Fähigkeit und Ziel, nur Prophet's Light je Gott). **Keine Wiederholungssperre:** ein Gott darf dieselbe Fähigkeit auf dasselbe Ziel erneut einsetzen, solange sie noch wirkt (der Stapel wächst, die Dauer beginnt neu). **Kein Deckel** für schädliche Fähigkeiten gegen ein einzelnes Volk. Er darf auf **alle** Völker wirken, auch auf die des Spielers.
 - **Kriege:** Es gibt **keine Sonderregel**. Völker erklären Kriege nur nach den bestehenden Regeln; Götter beeinflussen Kriege nur über die **Ziele ihrer Fähigkeiten** (Feinde = Völker im Krieg mit den Völkern des Gottes usw.). Die Idee eines „Heiliger-Krieg-Gewichts“ ist **verworfen** (der Heilige Krieg 6b bleibt davon unberührt). Götter kämpfen nicht selbst.
 
 ### 12.3 Verhalten aus den Eigenschaften
@@ -320,8 +337,10 @@ Das Verhalten folgt **aus den Eigenschaften** der Religion des Gottes, wie beim 
 | Asceticism | Prophet's Light auf eigene Völker, Lost Doctrine auf fremde Religionen | eigene Gläubige; Religionen mit vielen Eigenschaften |
 | Ancestors | Long Life, Dynasty's Heir, Brittle Crown auf Feinde | eigene und feindliche Anführer |
 | Sea & Wandering | Great River, Wanderlust, Biome Shift, Rich Vein | Küsten- und Handelsvölker; Land zwischen eigenen Völkern |
+| Lore | Prophet's Light, Honed Mind | eigene Völker und Anführer |
+| Guilds & Craft | Golden Harvest, Rich Vein | eigene Völker, Handelsvölker; Land mit Sondervorkommen |
 
-Die genaue Tabelle (je Eigenschaft × Fähigkeit) legt die Umsetzung an **einer Stelle** ab (`GOD_WEIGHTS` je Thema); die Zahlen sind **Startwerte, Simulation ausstehend**. Unzulässige Kombinationen (Zielprüfer) werden übersprungen; findet der Gott kein Ziel, behält er die Ladung.
+Die genaue Tabelle (je Eigenschaft × Fähigkeit) legt die Umsetzung an **einer Stelle** ab (`GOD_WEIGHTS` je Thema, **10 Themen** mit Lore und Guilds & Craft); die Zahlen sind **Startwerte, Simulation ausstehend**. Unzulässige Kombinationen (Zielprüfer) werden übersprungen; findet der Gott kein Ziel, behält er die Ladung.
 
 ### 12.4 Anzeige und Chronik
 
@@ -343,15 +362,15 @@ Die genaue Tabelle (je Eigenschaft × Fähigkeit) legt die Umsetzung an **einer 
 
 ## 14. Abhängigkeiten
 
-- `Requirement Gacha.md`: §6 (31 statt 25 Fähigkeiten), §7.7 (Anbetung, Light/Doubt je Religion), §13 (Rivalen-Götter jetzt hier); Hebelsatz „Gott“ und Glaube (3 Schichten).
+- `Requirement Gacha.md`: §7.1a (Stapeln, ersetzt „Ersetzen statt Stapeln“), §6 (31 statt 25 Fähigkeiten), §7.7 (Anbetung, Light/Doubt je Religion), §13 (Rivalen-Götter jetzt hier); Hebelsatz „Gott“ und Glaube (3 Schichten).
 - `Requirement Anführer.md`: Hebelsatz `L`, Attribute als Vorbild und Gründer-Eigenschaften (4.2), Erbe 50 → 80 % (Ancestor Veneration), Hebel `devotion`.
-- `Requirement Zufriedenheit.md`: Teilwerte „Creed“ und „Heresy“, Chronik, Völker ohne eigene Religion.
+- `Requirement Zufriedenheit.md`: Teilwerte „Creed“ (nun auch durch die Eigenschaften 25–38), „Divine“ (Stapel, ±15) und „Heresy“, Chronik, Völker ohne eigene Religion.
 - `Requirement Mandat.md`: Rebellion über den Glauben (6.4) läuft über Loyalität, Block und Countdown (Stärkeprüfung entfällt); `Requirement Krieg.md` §8: Rebellenkrieg bei Unabhängigkeit; §7: Beitritt anderer Völker über den Glauben (6.4a); §6: Kriegsziel „Holy war“ (6b).
 - `Requirement Diplomatie.md`: Hebel Vertrauen/Grenzen/Zoll, Glaube der Abwanderer, Teilwert „Faith“ im Vertrauen (6a).
 - `Requirement Krieg.md`: Hebel Kriegswurf, Aufgabe, Verluste, Erschöpfung, Verteidigung; Ereignisse (Krieg gewonnen/verloren).
 - `Requirement Handel.md`, `Requirement Zentralregierung.md`: Hebel Händlerlast, Fahrtweite, Unterhalt, Einkommensprüfung.
 - `Requirement Kartenmodi.md`: neuer Modus „Faith“ (Runde 2).
-- `Requirement Speichern und Laden.md`: neue Felder, `SAVE_VERSION`.
+- `Requirement Speichern und Laden.md`: neue Felder, `SAVE_VERSION` (Erweiterung: Slots 38, Stapelzähler).
 - Game Design Abschnitte 5, 7, 8, 9 (Glaube, Gott, Rivalen, Spielende; .docx/.pdf): Abschnitt 7a im .docx nachgetragen (kurze Zusammenfassung); das .pdf ist noch nicht neu erzeugt.
 
 ## 15. Entschieden und offen
@@ -365,6 +384,10 @@ Ebenfalls entschieden (Nutzer, später): Schonfrist neuer Religionen 5 Jahre und
 Ebenfalls entschieden (Nutzer): Spaltung kann zu einer Rebellion führen, jetzt über die Loyalität (Teil „Glaube“, Mandat), nicht mehr über Zufriedenheit und Stärkeprüfung; die Ansteckung der Tochterreligion (κ 0,10) breitet sie über Nachbarsiedlungen aus; Inquisition und Open Gates heilen (6.4). Glaubensunterschiede ändern das Vertrauen, Eigenschaften heben oder senken die Meinung über andere Religionen (6a, im Grundsatz).
 
 Ebenfalls entschieden (Nutzer, jüngste Runde): Verwandte Religionen sind je nach Eigenschaften freundlich oder feindlich (additiver Hebel `kin`, auch negativ, 6a); bei Heresy treten zusätzlich andere Völker der Rebellion bei (6.4a); Heiliger Krieg mit allen Punkten von 6b, mit Holy War, Inquisition oder Missionary Zeal, Bekehrung bei Eroberung mild.
+
+Ebenfalls entschieden (Nutzer, Erweiterungsrunde): Pool 38 (14 neue Eigenschaften, 11 neue Ausschlusspaare), Plätze natürlich bis 7 (Religion 0 bis 9), über Fähigkeiten ohne Maximum; Stapeln der Fähigkeiten ohne Obergrenze mit Faktor 1 + 0,5·log2(k) (Gacha §7.1a); Rivalen-Götter wählen Feinde ohne Krieg nach dem niedrigsten Faith-Vertrauen (12.3).
+
+Offen (Erweiterung, mit Empfehlung): **(a)** „Religion 0 höchstens 9“ wurde als natürliche Grenze (Alter 140) ausgelegt; Empfehlung: so. **(b)** Die Werte der Eigenschaften 25–38 (vom Nutzer bestätigte Tabelle) sind Startwerte und werden in der Simulation geprüft; die Erlebnisse nutzen nur bestehende Ereignisarten. **(c) Neue Hebel nötig** (Umsetzung, `LEVERS`/R-Hebel): Verteidigung an Küsten (Tide Priests), Katastrophenschaden (Tide Priests), Stärke nur in fremdem Land (Crusader Banners), Heresy-Gewicht ×0,8 (Law of the Land: Faktor auf das Gewicht 45, 6.4), Loyalität +1 bei Herrscherwechsel (Hall of Elders), Pakt-Chance (Interfaith Councils), Doubt-Halbierung (Oracle's Counsel; Omen Readers hat sie schon), Handelswert +3 % (Guild Blessing).
 
 Offen (nach der Umsetzung, mit Empfehlung):
 1. **Nachjustieren: Kriege (etwa 2×) und Zerfall einzelner Welten in 40–70 Völker** nach der Umsetzung nachjustieren (z. B. Obergrenze für Rebellen-/Vasallenvölker, längerer Waffenstillstand nach Unabhängigkeit). Empfehlung: erst messen (`sim-analyst`, 24 Welten), dann dem Nutzer Vorschläge mit Zahlen vorlegen; nicht vorab ändern.

@@ -1,6 +1,7 @@
 # Requirement: Gacha und Fähigkeiten
 
 Stand: **Entwurf, Grundregeln und offene Details vom Nutzer entschieden (Faith nach Spielzeit, 3 Fähigkeiten je Ziehung, Inventar, 4 Seltenheiten, alle 25 Fähigkeiten in Version 1); Faith-Faktor, Preisformel und Stufengewichte sind in der Simulation kalibriert und vom Nutzer gewählt (`tools/gachaStats.ts`, 12 Welten × 500 Jahre); Dauern, Stärken und Flächen der Fähigkeiten sind Startwerte „vorläufig, wird kalibriert“.** Ablauf: Design → Simulation → Umsetzung. Spieltexte sind Englisch („Faith“, „Gacha“, „Charge“).
+**Erweiterung Stapeln (Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend):** Fähigkeiten **stapeln** (§7.1a); das ersetzt „Ersetzen statt Stapeln“ in §5, §7.1, §7.8 und §12. Gilt für den Spieler und die Rivalen-Götter (`Requirement Religion.md` §12) gleich.
 **Geändert durch `Requirement Dynamische Biome.md`:** Ressourcen wachsen nach (§7.9 „Kein Nachwachsen“ gilt nicht mehr), Drought verschiebt den Klimax (stuft Biome über die natürliche Rückkehr neu ein), Fertile Blessing beschleunigt die Rückkehr Richtung grün, ein per Biome Shift gesetztes Biom ist dauerhaft fixiert (`pinned`). Alle Punkte entschieden; Zahlen dort sind Startwerte bis zur Simulation.
 
 Baut auf `Game Design Gott einer Zivilisation` (Abschnitte 7 und 10), `Requirement Anführer.md` (Eingriffe auf Anführer), `Requirement Zufriedenheit.md`, `Requirement Diplomatie.md`, `Requirement Handel.md` und `Requirement Krieg.md` auf. Rivalen-Götter (Game Design, Abschnitt 8) bleiben vorerst außen vor.
@@ -53,7 +54,7 @@ Vier Stufen: **Common, Rare, Epic, Legendary**. Je mehr eine Fähigkeit das Spie
   - **Land:** ein Hexfeld (Mitte), die Fläche folgt aus der Fähigkeit (Radius 0, 1, 3 = 1, 7, 37 Hexfelder). Land-Fähigkeiten dürfen auf jedes Hexfeld, auch außerhalb von Gebieten; Wasser nur, wo die Fähigkeit es sagt.
   - **Volk:** ein Volk (Antippen eines Hexfelds des Volks oder Wahl in der Liste). Auch das eigene Volk ist Ziel.
   - **Anführer:** der Anführer eines Volks (Wahl in der Liste „Leader ›“ oder Antippen eines Hexfelds des Volks).
-- Mehrere Ladungen auf dasselbe Ziel: Dauer-Effekte derselben Fähigkeit **verlängern** sich nicht und stapeln nicht, sondern **ersetzen** den laufenden (Dauer beginnt neu); Einmal-Effekte wirken jedes Mal.
+- Mehrere Ladungen auf dasselbe Ziel: Dauer-Effekte derselben Fähigkeit **stapeln** (§7.1a): jede weitere Ladung erhöht den Stapel um 1 und setzt die Dauer auf die volle Basisdauer zurück (nicht länger); Einmal-Effekte wirken jedes Mal.
 - Jede Fähigkeit hat einen Zielprüfer („ist dieses Ziel zulässig?“, z. B. Great River braucht Land mit Gefälle); unzulässige Ziele werden in der Auswahl grau gezeigt, die Ladung wird dann nicht verbraucht.
 - **Chronik:** Einsätze erscheinen als stiller Eintrag („You cast … on …“); wichtige Folgen (Rebellion, Tod des Anführers) kommen über die bestehenden Einträge.
 
@@ -139,10 +140,24 @@ Nr. 14 und Nr. 23 ersetzen „Seafarers' Whisper“ (Kulturwerte wirken noch nir
 
 Alle Dauer-Effekte (Fertile Blessing, Drought, Völker-Fähigkeiten) laufen über **eine** gemeinsame Liste, nicht über eigene Schleifen je Fähigkeit.
 
-- **Liste aktiver Effekte** (flache Typed Arrays, höchstens 256 Einträge; ein neuer Eintrag derselben Art und desselben Ziels ersetzt den alten): Art, Ziel (Hexfeld-Mitte oder Volk), Radius, Wert, Ende (Tick). Gespeichert mit dem Spielstand.
+- **Liste aktiver Effekte** (flache Typed Arrays, höchstens 256 Einträge; ein neuer Einsatz derselben Art und desselben Ziels **erhöht den Stapel** des vorhandenen Eintrags, §7.1a): Art, Ziel (Hexfeld-Mitte oder Volk), Radius, Wert, **Stapel (`Uint16`)**, Ende (Tick). Gespeichert mit dem Spielstand.
 - **Volks-Effekte** schreiben in einen **Hebelsatz „Gott“** (`godLev`, Volk × Hebel, neutral 0 bzw. 1 wie `LEVERS`), der mit dem Hebelsatz des Anführers kombiniert wird (additiv addiert, multiplikativ multipliziert, `Requirement Anführer.md` §3) und nur bei Beginn und Ende eines Effekts neu berechnet wird. Die Deckel aus Anführer §3 gelten für die Anführer-Schicht; die Gott-Schicht hat **keine Obergrenzen je Hebel** (entschieden); nur der Teilwert „Divine“ der Zufriedenheit behält seine Grenze von ±15 (7.6).
 - **Land-Effekte** (Kapazität, Feuchtigkeit, Gefahr) ändern die Kartenfelder um einen Betrag/Faktor und ziehen ihn am Ende **exakt wieder ab** (gemerkt je Eintrag); überlappende Effekte addieren sich richtig; angewandt bei Beginn und Ende, nicht jeden Tick.
 - **Ablauf:** je Tick eine Prüfung, ob der früheste Eintrag endet.
+
+### 7.1a Stapeln (entschieden: Variante 1, ohne Stapelmaximum)
+
+- **Regel:** Jeder weitere Einsatz **derselben Fähigkeit auf dasselbe Ziel** (Volk, Anführer, Religion, Siedlung; bei Land dieselbe Hexfeld-Mitte) erhöht den **Stapel** `k` des laufenden Dauer-Effekts um 1. **Die Dauer beginnt jedes Mal neu mit der vollen Basisdauer** (keine Verlängerung über die Basisdauer). Es gibt **kein Stapelmaximum**; der Zähler ist `Uint16` je Eintrag der Effektliste (7.1).
+- **Stärkefaktor:** `f(k) = 1 + 0,5 · log2(k)`: k=1: 1,0; k=2: 1,5; k=3: ≈1,79; k=4: 2,0; k=8: 2,5 (unbegrenzt, aber abnehmender Zuwachs). Die Wirkung ist die Abweichung vom Grundwert **× f(k)**: additiv: Wert × f; multiplikativ: Faktor^f (wie die Stufen und Honed Mind, Religion §4.1). Bei jeder Stapeländerung wird die Wirkung neu berechnet; Land-Effekte ziehen den zuvor angewandten Betrag **exakt** ab und wenden den neuen an (7.1).
+- **Natürliche Grenzen bleiben** und halten das Modell gültig: Feuchtigkeit nie unter 0 (Drought), Anteile 0..1 (Fruchtbarkeitsfaktor höchstens 1), Exhausted Soil bleibt bei **10 %** des Werts (setzt, multipliziert nicht weiter). Die Teilwert-Grenzen (Divine ±15) bleiben bestehen, **sofern sie nicht in Konflikt stehen**: Grateful Hearts +3 erreicht ±15 erst bei f = 5 (k = 256); **Simulation prüft**, ob Grenzen durch Stapel (auch aus Rivalen-Einsätzen) in der Praxis greifen; die Hebel der Gott-Schicht haben weiter keine Deckel (7.1).
+- **Wer stapelt:** Spieler und Rivalen-Götter teilen **einen** Stapel je Fähigkeit und Ziel; die Dauer richtet sich nach dem letzten Einsatz. Ausnahme: **Prophet's Light je Gott** (wie 7.7: Andacht gehört dem wirkenden Gott). Der Spieler kann so einen Rivalen-Stapel erhöhen und umgekehrt.
+- **Gegenstücke** (Fruitful Waters/Lean Years, Grateful Hearts/Restless Spirits, Long Life/Brittle Crown, Fertile Blessing und Exhausted Soil sind keine Gegenstücke, sondern wirken je Ziel für sich) haben **getrennte Stapel** und addieren sich (z. B. Birth-Hebel ×1,1^f(k₁) · 0,9^f(k₂)).
+- **Einmal-Teile** von Doppel-Fähigkeiten (Prophet's Light/Doubt: Glaube einmalig ±0,15) wirken **bei jedem Einsatz voll** (0..1 begrenzt); gestapelt wird der Dauerteil (Andacht ±0,03 × f(k)). (Auslegung, Empfehlung: so.)
+- **Todesalter** (Long Life/Brittle Crown, 7.8): in **10-Jahres-Schritten**, `ageShift` = 10 · (Stapel Brittle Crown − Stapel Long Life) (Long Life gibt −10, Brittle Crown +10; Alter + `ageShift`), **ohne ±20-Deckel**; `Int16` statt `Int8`. Linear, kein Faktor `f(k)`; mit dem Anführer zurückgesetzt wie bisher.
+- **Honed Mind** auf dasselbe Attribut: die Abweichung ×1,5 · `f(k)` (k = Zahl der Einsätze auf dieses Attribut: k=1: ×1,5; k=2: ×2,25; k=4: ×3,0); `honed` ist je Attribut-Slot ein Zähler. (Auslegung, Empfehlung: so.)
+- **Young Heir und Dynasty's Heir:** die Flags werden **Zähler** `n` je Volk ohne Obergrenze: die nächsten `n` Nachfolger treten mit 20 an bzw. erben sicher ein Attribut; je Amtsantritt `n − 1`. Die Regel „unzulässiges Ziel bei gesetztem Flag“ entfällt.
+- **Anzeige:** das Panel zeigt Stapel und Faktor: „Fertile Blessing ×4 (2.0×) · 14 y left“; ein einzelner Einsatz „×1“ wird ohne Faktor gezeigt.
+- **Chronik:** wie bisher ein stiller Eintrag je Einsatz.
 
 ### 7.2 Great River
 
@@ -191,11 +206,11 @@ Neuer Teilwert in der Zufriedenheit jeder Siedlung (`Requirement Zufriedenheit.m
 
 ### 7.8 Eingriffe auf Anführer (aus `Requirement Anführer.md` §10 „Später“, jetzt Teil von 1.0)
 
-- **Todesalter-Verschiebung** `ageShift` je Anführer (`Int8Array`, −10 / 0 / +10; mit dem Anführer zurückgesetzt, nicht vererbt): die Todeswahrscheinlichkeit (`Requirement Anführer.md` §2) rechnet mit „Alter + ageShift“. Long Life und Brittle Crown setzen ihn (ein neuer Einsatz ersetzt den alten).
+- **Todesalter-Verschiebung** `ageShift` je Anführer (`Int16Array`, in 10er-Schritten, ohne Deckel, 7.1a; mit dem Anführer zurückgesetzt, nicht vererbt): die Todeswahrscheinlichkeit (`Requirement Anführer.md` §2) rechnet mit „Alter + ageShift“. Long Life und Brittle Crown setzen ihn (ein neuer Einsatz stapelt, 7.1a).
 - **Attribute:** Gift of Trait und Mark of Weakness ziehen **zufällig** (Ausschlusspaare und Zielverbote gelten auch für den Gott) und hängen ein Attribut an; die **Attribut-Slots sind nicht auf 3 begrenzt** (Slot-Array je Anführer größer, vorläufig 8 Plätze; ein Anführer mit allen verfügbaren Attributen bekommt nichts mehr: unzulässiges Ziel). Danach `recompute` des Hebelsatzes; die Summen-Deckel aus Anführer §3 (Zufriedenheit ±8, Kriegswurf ≤ 40 %, 2×-Schwelle ≥ 1,2×) bleiben.
 - **Honed Mind:** Verstärker `honed` je Anführer (Index eines zufällig gewählten vorhandenen Attribut-Slots, 0 = keiner); `recompute` skaliert die Hebelabweichung dieses Attributs ×1,5 (additiv: Abweichung ×1,5; multiplikativ: Faktor^1,5). Endet mit dem Anführer.
-- **Dynasty's Heir:** Flag `heirInherits` je Volk; beim Amtsantritt des nächsten Nachfolgers (`startLeader`) erbt dieser zu 100 % statt 50 % ein Attribut des Vorgängers (hat der Vorgänger keins, Zufall); das Flag wird dann gelöscht.
-- **Young Heir:** Flag `youngHeir` je Volk; beim Amtsantritt des nächsten Nachfolgers (`startLeader`) ist das Alter 20 statt gleichverteilt 20–40; das Flag wird dann gelöscht.
+- **Dynasty's Heir:** Zähler `heirInherits` je Volk (Stapeln, 7.1a); beim Amtsantritt des nächsten Nachfolgers (`startLeader`) erbt dieser zu 100 % statt 50 % ein Attribut des Vorgängers (hat der Vorgänger keins, Zufall); der Zähler sinkt dann um 1.
+- **Young Heir:** Zähler `youngHeir` je Volk (Stapeln, 7.1a); beim Amtsantritt des nächsten Nachfolgers (`startLeader`) ist das Alter 20 statt gleichverteilt 20–40; der Zähler sinkt dann um 1.
 - **Ziel:** Reroll Destiny ruft die Zielwahl (§6) neu auf; Ausgangswert und Fortschritt zurück. Das ist die **einzige** Ausnahme von „kein Zielwechsel“.
 - Chronik: ein vom Gott gesetzter Wechsel bekommt einen stillen Eintrag mit „by the god“. Das Panel „Leader ›“ zeigt das Ergebnis ohne Änderung; das **Todesalter wird nicht angezeigt** (entschieden).
 
@@ -214,7 +229,7 @@ Neuer Teilwert in der Zufriedenheit jeder Siedlung (`Requirement Zufriedenheit.m
 
 ## 9. Datenhaltung
 
-- Spielerzustand (nicht Teil des Hexfeld-Zustands): `faith` (`Float64`), `pulls` (Anzahl bisheriger Ziehungen für den Preis, `Int32`), `charges` (`Int32Array`, 25 Einträge), Zufallsgenerator „gacha“.
+- Spielerzustand (nicht Teil des Hexfeld-Zustands): `faith` (`Float64`), `pulls` (Anzahl bisheriger Ziehungen für den Preis, `Int32`), `charges` (`Int32Array`, 25 Einträge), Zufallsgenerator „gacha“. Effektliste mit **Stapelzähler** (`Uint16`, 7.1a); `ageShift` `Int16`; `honed` je Slot ein Zähler; `heirInherits`/`youngHeir` je Volk Zähler.
 - Gott-Schicht: Effektliste (Abschnitt 7.1), `godLev` (Volk × Hebel, `Float32Array`), `godDevotion` (je Volk), `ageShift`, `honed` (je Anführer), `heirInherits`, `youngHeir` (je Volk), `slotMod` (je Hexfeld), Feuerliste (Abschnitt 7.3), Zähler für den Teilwert „Divine“.
 - Fähigkeitstabelle: `ABILITIES` mit Id, Name, Kategorie, Stufe, Zielart, Fläche, Dauer, Zielprüfer, Wirkung (eine reine Funktion je Fähigkeit im Kern, kein React). Kern und Zufall sind **portierbar** (flache Arrays, deterministisch pro Seed).
 - **Speichern/Laden** (`Requirement Speichern und Laden.md`): der gesamte Gottes-Zustand dieses Abschnitts (Faith, `pulls`, `charges`, Zufallsgenerator „gacha“, Effektliste mit Restdauer, `godLev`, `godDevotion`, `ageShift`, `honed`, `heirInherits`, `youngHeir`, `slotMod`, Feuerliste, „Divine“-Zähler, und neu die Biom-Felder `pinned`, `climax`, `trend`, `grazeYears` aus `Requirement Dynamische Biome.md` §10) ist Teil des Spielstands; neue Felder hier müssen dort aufgenommen und die Formatversion erhöht werden. Nicht gespeichert: Einsatz-Modus/Zielwahl der Anzeige.
@@ -248,13 +263,13 @@ Entschieden (Nutzer): ~~kein Nachwachsen der Ressourcen~~ (ersetzt: Ressourcen w
 - **Folgeaufgabe Bauplatz-Arrays** (7.5).
 - **Honed Mind:** ×1,5 auf additive Abweichungen, Faktor^1,5 auf multiplikative.
 - **Dauern** (10/15 Jahre) und **Flächen** (Radius 1–3) aller Fähigkeiten, die Stärken (±0,15 Glaube, ±3 Zufriedenheit, ±10 % Geburten, +15 % Ernte, ×1,25 Fruchtbarkeit, ×1,5 Honed Mind, ±1 Bauplatz, −0,25 Feuchtigkeit): alles vorläufig.
-- **Stapelregel** (Abschnitt 5: Dauer-Effekt ersetzt den laufenden) und **Todesalter**-Stapelung (Empfehlung: ersetzen, nicht addieren).
+- ~~Stapelregel und Todesalter-Stapelung~~ **entschieden:** stapeln, §7.1a (Faktor 1 + 0,5·log2(k), kein Maximum). Offen für die Simulation: greifen Teilwert-Grenzen (Divine ±15) und natürliche Grenzen durch Stapel, auch von Rivalen?
 - **Zeitraffer:** Faith läuft nach Spielzeit, bei 26/104 Ticks je Sekunde also 4-/17-mal schneller; Wirkung auf das Tempo der Partie und eine mögliche Sperre der Ziehung bei Pause prüfen.
 - **Rivalen-Götter** (Game Design 8) später: dann auch Fähigkeiten auf fremde Götter.
 
 ## 13. Später (nicht in Version 1)
 
 - ~~Nachwachsen der Ressourcen~~ (jetzt Teil von 1.0, `Requirement Dynamische Biome.md`).
-- Rivalen-Götter mit eigenem Faith und eigenen Ladungen: entworfen in `Requirement Religion.md` §12 (Schritt 2, Regeln entschieden, Zahlen Startwerte, Simulation ausstehend): gleicher Preis, gleicher Pool (31 Fähigkeiten: 25 + 5 Religions-Fähigkeiten + Decree of Grace), eigener Zähler `pulls` je Gott ab 0, automatische Ziehung, höchstens 1 Einsatz je Gott und Jahr, Ersetzen statt Stapeln, keine Wiederholungssperre, kein Deckel gegen ein Volk.
+- Rivalen-Götter mit eigenem Faith und eigenen Ladungen: entworfen in `Requirement Religion.md` §12 (Schritt 2, Regeln entschieden, Zahlen Startwerte, Simulation ausstehend): gleicher Preis, gleicher Pool (31 Fähigkeiten: 25 + 5 Religions-Fähigkeiten + Decree of Grace), eigener Zähler `pulls` je Gott ab 0, automatische Ziehung, höchstens 1 Einsatz je Gott und Jahr, Stapeln (§7.1a), keine Wiederholungssperre, kein Deckel gegen ein Volk.
 - Handel mit Ladungen, Verschmelzen, Pity-System (bewusst ausgeschlossen).
 - Weitere Fähigkeiten nach Kultureffekten (Seafarers' Whisper, sobald Kultur im Spiel etwas bewirkt) und Fähigkeiten auf Kriege und Verträge.

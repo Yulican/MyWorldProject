@@ -191,7 +191,7 @@ Jeder Anführer hat einen **Glauben** (`faith`, Religions-Id, 255 = keiner). Die
 
 ## 10. Später (nicht in 1.0)
 
-- ~~Eingriff des Gottes auf Anführer~~ ist jetzt **in Version 1** (Entscheidung des Nutzers): Gift of Trait, Mark of Weakness, Honed Mind (Attribute, zufällig; der Gott darf **mehr als 3 Attribute** vergeben), Reroll Destiny (Ziel), Long Life und Brittle Crown (Lebensdauer, Todesalter ±10 Jahre), Dynasty's Heir und Young Heir (Nachfolge: sicheres Erbe eines Attributs, Amtsantritt mit Alter 20); Regeln und Teilsysteme in `Requirement Gacha.md` (§6.3, §7.8). Ein frei gewähltes Ziel („Seeker of …“) und ein früher Tod auf Befehl sind **nicht** vorgesehen.
+- ~~Eingriff des Gottes auf Anführer~~ ist jetzt **in Version 1** (Entscheidung des Nutzers): Gift of Trait, Mark of Weakness, Honed Mind (Attribute, zufällig; der Gott darf **mehr als 3 Attribute** vergeben), Reroll Destiny (Ziel), Long Life und Brittle Crown (Lebensdauer, Todesalter ±10 Jahre), Dynasty's Heir und Young Heir (Nachfolge: sicheres Erbe eines Attributs, Amtsantritt mit Alter 20); Regeln und Teilsysteme in `Requirement Gacha.md` (§6.3, §7.8). Ein frei gewähltes Ziel („Seeker of …“) und ein früher Tod auf Befehl sind **nicht** vorgesehen. **Stapeln (Nutzer entschieden, Startwerte):** wiederholte Eingriffe stapeln (`Requirement Gacha.md` §7.1a): Honed Mind je Attribut mit Faktor 1,5·f(k), Todesalter in 10er-Schritten ohne ±20-Deckel, Young Heir und Dynasty's Heir als Zähler ohne Obergrenze.
 - Anführer anderer Völker erst bei Kontakt sichtbar machen.
 - Sturz, Putsch, Regentschaft, Anführer, die auf Verträge reagieren.
 
