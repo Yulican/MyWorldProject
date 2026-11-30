@@ -1084,6 +1084,8 @@ function splitCutOffLandOnce(sim: Simulation, owner: Uint8Array): void {
       const lost = seen[c];
       if (lost === 0 || owner[c] === lost) continue;
       (pending ??= new Set()).add(lost);
+      // The people that took it, too: land handed over without a road to its capital (a vassal's bloc, Mandat) is cut off as well.
+      if (owner[c] !== 0) pending.add(owner[c]);
       for (let p = 1; p <= dip.maxId; p++) if (dip.open[lost * PAIRS + p]) pending.add(p);
     }
     for (let c = 0; c < n; c++) if (dip.cutOffSince[c] >= 0 && owner[c]) (pending ??= new Set()).add(owner[c]);
