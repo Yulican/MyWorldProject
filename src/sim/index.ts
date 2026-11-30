@@ -41,7 +41,7 @@ export { ALLY, Pact } from './society/pacts';
 export { REBEL_CHECK, inRebellion, startRebellion } from './society/rebellion';
 export { MAXR, NO_RELIGION, RELIGION, THEMES, TRAITS, TRAIT_COUNT, Trait, stateFaith, type Religions } from './society/religion';
 export { BLOCS, MANDATE, type Mandate } from './society/mandate';
-export { RIVALS, hasGod, rivalGod, type Gods } from './society/gods';
+export { RIVALS, awaken, hasGod, rivalGod, type Gods } from './society/gods';
 export { stackFactor } from './society/stack';
 export { vassalOf, vassalPair } from './society/vassals';
 export {

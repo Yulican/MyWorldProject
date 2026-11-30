@@ -4,7 +4,7 @@
 // Religion step 2 (Requirement Religion 4.1-4.3, 12, 17; Gacha 7.1a: 38 traits, slots, stacking, rival gods) is the
 // game; its measurements come from the probe (society/religionProbe.ts, set per world, not saved). After each variant
 // a STEP2 SUMMARY (pooled medians over the worlds: trait counts by age, trait life, rival gods, stacks, caps, cost).
-// Usage: npx tsx tools/religionStats.ts [worlds=12] [years=100,300,500] [variant ...] [out=file.json]
+// Usage: npx tsx tools/religionStats.ts [worlds=12] [years=100,300,500] [variant ...] [out=file.json] [first=1]
 //        npx tsx tools/religionStats.ts report=a.json,b.json   (side by side)
 //   A variant is "name:key=value,key=value" over RELIGION (religion.ts), with "mandate." MANDATE (mandate.ts), with
 //   "rivals." RIVALS (gods.ts: awakeBelievers, awakeYears, maxRivals, castsPerYear, ownShare),
@@ -24,7 +24,7 @@ import { newProbe, probe, type ReligionProbe } from '../src/sim/society/religion
 import { BLOCS, MANDATE } from '../src/sim/society/mandate';
 
 type Row = Record<string, number>;
-type Result = { variant: string; worlds: number; rows: Record<string, Row[]> };
+type Result = { variant: string; worlds: number; rows: Record<string, Row[]>; life?: number[] };
 
 function report(files: string[]): void {
   const results: Result[] = files.map((f) => JSON.parse(readFileSync(f, 'utf8')));
@@ -50,7 +50,10 @@ if (reportArg) {
   process.exit(0);
 }
 const outArg = args.find((a) => a.startsWith('out='));
-const rest = args.filter((a) => !a.startsWith('out='));
+// first=N: the worlds are seeds N..N+worlds-1 (to split a run over several processes).
+const firstArg = args.find((a) => a.startsWith('first='));
+const firstSeed = firstArg ? Number(firstArg.slice(6)) : 1;
+const rest = args.filter((a) => !a.startsWith('out=') && !a.startsWith('first='));
 const worlds = Number(rest[0] ?? 12);
 const checkpoints = (rest[1] ?? '100,300,500').split(',').map(Number);
 const variants = rest.slice(2).length ? rest.slice(2) : ['game'];
@@ -327,7 +330,7 @@ for (const variant of variants) {
   const series: number[][] = [];
   const t0 = Date.now();
   const pool = { life: [] as number[], decay: [] as number[], age: [[], [], [], []] as number[][], age0: [[], [], [], []] as number[][], godLife: [] as number[], castsPerGod: [] as number[], stack: new Int32Array(65), endStack: new Int32Array(65), casts: new Int32Array(31), hits: new Int32Array(31), over: [] as string[], firstAwake: [] as number[], awakened: [] as number[], maxStack: [] as number[], noRival: 0 };
-  for (let seed = 1; seed <= worlds; seed++) {
+  for (let seed = firstSeed; seed < firstSeed + worlds; seed++) {
     probe.on = newProbe(() => performance.now());
     const sim = createSimulation(generateWorld({ seed }));
     let overYear = 0;
@@ -367,7 +370,7 @@ for (const variant of variants) {
     }
     process.stderr.write(`${name} seed ${seed} done${overYear ? ` (game over year ${overYear})` : ''} ${(Date.now() - t0) / 1000}s\n`);
   }
-  const result: Result = { variant: name, worlds, rows };
+  const result: Result = { variant: name, worlds, rows, life: pool.life };
   console.log(`\n== ${variant}: ${worlds} worlds, ${(Date.now() - t0) / 1000} s`);
   const last = rows[checkpoints[checkpoints.length - 1]];
   const mean = (k: string) => last.reduce((s, r) => s + (r[k] ?? 0), 0) / last.length;
