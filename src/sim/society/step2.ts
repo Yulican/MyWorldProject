@@ -27,6 +27,10 @@ export const STEP2 = {
   ownShare: 0.4,
   /** C: strength of a preferred ability in GOD_WEIGHTS at level 2 (the table's x2..x4 are scaled with this: 1 = as written). */
   weightScale: 1,
+  /** Against fragmentation (T1: truce years between a new people and its mother from the rebel war's start; T2: years without a new countdown in both; T3: no independence/autonomy bloc while this many peoples live). 0 = off. */
+  t1: 0,
+  t2: 0,
+  cap: 0,
   /** Measure the cost of the parts in milliseconds (performance.now). */
   timing: 0,
 };
@@ -117,6 +121,8 @@ export type Step2State = {
   streak: Uint8Array;
   /** Set by religion.ts when a religion is lost: 1 merged into another, 2 died. */
   cause: Uint8Array;
+  /** T2: per people, the year until which it and its realm start no new countdown. */
+  noUntil: Int32Array;
   rng: Rng;
   stats: Step2Stats;
 };
@@ -157,6 +163,7 @@ export function proto(sim: Simulation): Step2State {
       godCasts: new Int32Array(GODS_N),
       streak: new Uint8Array(GODS_N),
       cause: new Uint8Array(GODS_N),
+      noUntil: new Int32Array(256),
       rng: createRng(deriveSeed(sim.world.seed, 'gods')),
       stats: newStats(),
     };

@@ -554,6 +554,7 @@ export function resetFaithCiv(sim: Simulation, civ: number): void {
   st.rebelFaith[civ] = 0;
   st.rebelMother[civ] = -1;
   st.capMajor[civ] = NO_RELIGION;
+  if (STEP2.t2 > 0) proto(sim).noUntil[civ] = 0;
   for (let r = 0; r < MAXR; r++) st.secFlag[r * CIVS + civ] = 0;
   for (let k = 0; k < LEVERS; k++) st.lev[civ * LEVERS + k] = LEVER_KIND[k];
   for (let b = 0; b < PAIRS; b++) {

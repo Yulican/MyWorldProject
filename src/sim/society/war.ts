@@ -19,6 +19,7 @@ import { MIL, TROOP_TYPES, Troop } from './military';
 import { SupplyKind, type SupplyModifier } from './supply';
 import { MOOD_REVOLUTION_LOST, MOOD_REVOLUTION_WON, addMood as addCivMood, hasSeat, satisfactionTarget } from './satisfaction';
 import { changeCiv, dischargeSoldiers, record, type Simulation } from './simulation';
+import { STEP2, proto } from './step2';
 
 // War on the map, phase 3a + 3b ("Design Documents/Requirement Krieg.md",
 // sections 4 to 6): declaration, armies, march, battles, siege, occupation,
@@ -2474,6 +2475,11 @@ export function startRebelWar(sim: Simulation, mother: number, groups: Int32Arra
   for (let i = 0; i < count; i++) {
     const g = groups[i];
     w.rebelMother[g] = mother;
+    if (STEP2.t1 > 0) w.truce[pairKey(mother, g)] = Math.max(w.truce[pairKey(mother, g)], sim.tick + STEP2.t1 * TICKS_PER_YEAR);
+    if (STEP2.t2 > 0) {
+      const P = proto(sim);
+      P.noUntil[g] = P.noUntil[mother] = Math.floor(sim.tick / TICKS_PER_YEAR) + STEP2.t2;
+    }
     w.enemy[g] = mother;
     w.civWar[g] = s;
     if (i > 0) addMember(sim, s, g, 1);
@@ -2630,7 +2636,7 @@ function endRebelWar(sim: Simulation, s: number, type: number): void {
     w.rebelMother[p] = 0;
     if (w.enemy[p] === mother) w.enemy[p] = 0;
     if (w.civWar[p] === s) w.civWar[p] = -1;
-    w.truce[pairKey(mother, p)] = sim.tick + WAR.truceYears * TICKS_PER_YEAR;
+    w.truce[pairKey(mother, p)] = sim.tick + Math.max(WAR.truceYears, STEP2.t1) * TICKS_PER_YEAR;
     if (won || !sim.civs[p] || !sim.civs[mother]) continue;
     addMood(sim.diplomacy, mother, p, 'War', -WAR.trustLoss, sim.tick);
     addMood(sim.diplomacy, p, mother, 'War', -WAR.trustLoss, sim.tick);
