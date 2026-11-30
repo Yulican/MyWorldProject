@@ -420,12 +420,12 @@ function startLeader(sim: Simulation, civ: number, inherit: boolean, died: strin
   // Young Heir (Requirement Gacha 7.8): this successor takes office at the youngest age; then the flag is used up.
   if (s.youngHeir[civ]) s.age0[civ] = LEADER.ageMin;
   else s.age0[civ] = LEADER.ageMin + randInt(sim, LEADER.ageMax - LEADER.ageMin + 1);
-  s.youngHeir[civ] = 0;
+  s.youngHeir[civ] = s.youngHeir[civ] > 1 ? s.youngHeir[civ] - 1 : 0;
   // Interventions on the predecessor end with it.
   s.ageShift[civ] = 0;
   s.honed[civ] = 0;
-  const surelyInherits = s.heirInherits[civ] === 1;
-  s.heirInherits[civ] = 0;
+  const surelyInherits = s.heirInherits[civ] >= 1;
+  s.heirInherits[civ] = s.heirInherits[civ] > 1 ? s.heirInherits[civ] - 1 : 0;
   // The faith (Requirement Anführer 6a): a first leader takes the capital's majority, a successor's is drawn
   // (Dynasty's Heir: the predecessor's) by the yearly religion step (religion.ts updateLeaderFaith).
   s.faithDraw[civ] = !inherit ? 3 : surelyInherits ? 2 : 1;

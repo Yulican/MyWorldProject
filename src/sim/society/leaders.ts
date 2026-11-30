@@ -155,12 +155,18 @@ export const L = {
   food: 61,
   /** Chance a successor inherits an attribute (additive on LEADER.inherit; Ancestor Veneration, Requirement Religion 4.2). */
   inherit: 62,
+  /** Religion step 2 (traits 25-38): defense bonus on own coastal land (add), disaster damage (factor), strength only on foreign land (factor), loyalty at a succession (add), money for goods sold abroad (factor). */
+  coastDef: 63,
+  disasterMul: 64,
+  strengthForeign: 65,
+  succLoyalty: 66,
+  saleValue: 67,
 } as const;
-export const LEVERS = 63;
+export const LEVERS = 68;
 export const LEVER_NAMES = Object.keys(L) as (keyof typeof L)[];
 /** 1 for the multiplicative levers. */
 export const LEVER_KIND = new Uint8Array(LEVERS);
-for (const k of [L.warChanceMul, L.dangerMul, L.sold, L.strength, L.tollPay, L.tollAsk, L.govUpkeep, L.travel, L.settleOver, L.rebel, L.resMul, L.warPop, L.occupy, L.lossTaken, L.birth, L.buildCost, L.buildTime, L.upkeepAll, L.harvest, L.load, L.centerMin, L.lossTrade, L.tripRange, L.revenge, L.dealAmount, L.reserve, L.food]) LEVER_KIND[k] = 1;
+for (const k of [L.warChanceMul, L.dangerMul, L.sold, L.strength, L.tollPay, L.tollAsk, L.govUpkeep, L.travel, L.settleOver, L.rebel, L.resMul, L.warPop, L.occupy, L.lossTaken, L.birth, L.buildCost, L.buildTime, L.upkeepAll, L.harvest, L.load, L.centerMin, L.lossTrade, L.tripRange, L.revenge, L.dealAmount, L.reserve, L.food, L.disasterMul, L.strengthForeign, L.saleValue]) LEVER_KIND[k] = 1;
 
 /** Experiments: 1 for levers (L index) whose effect is switched off, to see which lever causes a difference (tools only; all 0 in the game). */
 export const MUTE = new Uint8Array(LEVERS);

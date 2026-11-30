@@ -1,6 +1,10 @@
 // Religion and Mandate (Design Documents/Requirement Religion.md, Requirement Mandat.md) over many worlds: the game
 // as it runs (religions, traits, schisms and their contagion, the leaders' faith, holy wars, Faith in trust;
 // loyalty, countdowns, independence, vassals), with variants over the numbers.
+// Religion step 2 prototype (Requirement Religion 4.1-4.3, 12; Gacha 7.1a): switches "step2.a=1" (38 traits, slots, new levers),
+// "step2.b=1" (stacking), "step2.c=1" (rival gods) and their numbers (STEP2 in society/step2.ts), e.g.
+//   npx tsx tools/religionStats.ts 24 100,300,500 "A:step2.a=1" "AB:step2.a=1,step2.b=1" "ABC:step2.a=1,step2.b=1,step2.c=1"
+// After each variant a STEP2 SUMMARY (pooled medians over the worlds: trait counts by age, trait life, rival gods, stacks, caps, cost).
 // Usage: npx tsx tools/religionStats.ts [worlds=12] [years=100,300,500] [variant ...] [out=file.json]
 //        npx tsx tools/religionStats.ts report=a.json,b.json   (side by side)
 //   A variant is "name:key=value,key=value" over RELIGION (religion.ts) or, with "mandate.", MANDATE (mandate.ts),
@@ -13,7 +17,9 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import { TICKS_PER_YEAR, createSimulation, generateWorld, stepSimulation, type Simulation } from '../src/sim';
 import { PAIRS } from '../src/sim/society/diplomacy';
 import { LEVERS, L } from '../src/sim/society/leaders';
-import { MAXR, RELIGION, SLOTS, TRAITS, TRAIT_COUNT } from '../src/sim/society/religion';
+import { MAXR, RELIGION, SLOTS, TRAITS, TRAIT_COUNT_ALL } from '../src/sim/society/religion';
+import { ABILITIES } from '../src/sim/society/gacha';
+import { STEP2, proto } from '../src/sim/society/step2';
 import { BLOCS, MANDATE } from '../src/sim/society/mandate';
 
 type Row = Record<string, number>;
@@ -49,6 +55,13 @@ const checkpoints = (rest[1] ?? '100,300,500').split(',').map(Number);
 const variants = rest.slice(2).length ? rest.slice(2) : ['game'];
 const religionDefaults = { ...RELIGION };
 const mandateDefaults = { ...MANDATE };
+const step2Defaults = { ...STEP2 };
+
+const median = (v: number[]): number => {
+  if (!v.length) return NaN;
+  const a = [...v].sort((x, y) => x - y);
+  return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
+};
 
 function measure(sim: Simulation, overYear: number): Row {
   const w = sim.war.stats;
@@ -105,7 +118,7 @@ function measure(sim: Simulation, overYear: number): Row {
   let alive = 0;
   let traitsN = 0;
   const lv = [0, 0, 0];
-  const present = new Array(TRAIT_COUNT + 1).fill(0);
+  const present = new Array(TRAIT_COUNT_ALL + 1).fill(0);
   let daughtersAlive = 0;
   for (let r = 0; r < MAXR; r++) {
     if (!st.alive[r]) continue;
@@ -238,7 +251,55 @@ function measure(sim: Simulation, overYear: number): Row {
     'vassal ends: mother gone': ms.vassalFreed,
     'tribute paid (money, total)': ms.tribute,
   };
-  for (let t = 1; t <= TRAIT_COUNT; t++) row[`trait ${String(t).padStart(2)} ${TRAITS[t].name}`] = present[t];
+  const P = proto(sim);
+  const ps = P.stats;
+  const presentTotal = present.reduce((a, b) => a + b, 0);
+  const sumRange = (a: number[], from: number, to: number) => a.slice(from, to + 1).reduce((x, y) => x + y, 0);
+  const gains = Array.from(s.traitGain);
+  const gainTotal = sumRange(gains, 1, TRAIT_COUNT_ALL);
+  row['S2 traits present: new 14 (25-38) %'] = (100 * sumRange(present, 25, 38)) / Math.max(1, presentTotal);
+  row['S2 traits present: Lore+Guilds (33-38) %'] = (100 * sumRange(present, 33, 38)) / Math.max(1, presentTotal);
+  row['S2 traits gained: new 14 %'] = (100 * sumRange(gains, 25, 38)) / Math.max(1, gainTotal);
+  row['S2 traits gained: Lore+Guilds %'] = (100 * sumRange(gains, 33, 38)) / Math.max(1, gainTotal);
+  row['S2 traits gained (total)'] = gainTotal;
+  row['S2 trait life median (removed, years)'] = median(ps.life);
+  row['S2 trait life median (faded by itself)'] = median(ps.lifeDecay);
+  row['S2 traits removed (total)'] = ps.life.length;
+  row['S2 traits per religion age 50 (median)'] = median(ps.ageAll[0]);
+  row['S2 traits per religion age 100 (median)'] = median(ps.ageAll[1]);
+  row['S2 traits per religion age 200 (median)'] = median(ps.ageAll[2]);
+  row['S2 traits per religion age 300 (median)'] = median(ps.ageAll[3]);
+  const casts = Array.from(ps.casts).reduce((a, b) => a + b, 0);
+  row['C rivals: awakened (total)'] = ps.awakened;
+  row['C rivals: alive now'] = P.godAlive.reduce((a, b) => a + b, 0);
+  row['C rivals: first awakening (year)'] = ps.firstAwake;
+  row['C rivals: deaths, religion died'] = ps.deathReligion;
+  row['C rivals: deaths, merged'] = ps.deathMerged;
+  row['C rivals: life of dead gods (years, mean)'] = ps.godLife.length ? ps.godLife.reduce((a, b) => a + b, 0) / ps.godLife.length : 0;
+  row['C rivals: pulls'] = ps.pulls;
+  row['C rivals: casts'] = casts;
+  row['C rivals: casts no target found'] = ps.noTarget;
+  row['C rivals: god-years with charges'] = ps.castYears;
+  row['C rivals: ... without an own people (>= ownShare)'] = ps.noOwn;
+  row['C rivals: ... own but no enemy people'] = ps.noEnemy;
+  row['C rivals: harmful hits on the player\'s peoples'] = ps.hitsPlayerPeople;
+  row['C rivals: harmful hits on others'] = ps.hitsOther;
+  row['C rivals: Doubt/Restless/Lost/Sunder hits on player'] = ps.hitsPlayer[15] + ps.hitsPlayer[12] + ps.hitsPlayer[26] + ps.hitsPlayer[27];
+  row['B stack: highest k'] = ps.maxStack;
+  row['CAP Divine over +-15 (recomputes)'] = ps.divineClamp;
+  row['CAP Divine max |x| before the cap'] = ps.divineMax;
+  row['CAP moisture clamped at 0'] = ps.moistureClamp;
+  row['CAP Creed over +-8 (% of people-years)'] = (100 * ps.creedClamp) / Math.max(1, ps.creedYears);
+  row['CAP Creed max |raw|'] = ps.creedMax;
+  row['CAP loyalty below 0 (% of settlement-years)'] = (100 * ps.loyaltyLow) / Math.max(1, ps.loyaltyYears);
+  row['CAP loyalty above 100 (% of settlement-years)'] = (100 * ps.loyaltyHigh) / Math.max(1, ps.loyaltyYears);
+  row['CAP god birth factor max'] = ps.godBirthMax;
+  row['CAP god birth factor min'] = ps.godBirthMin;
+  row['CAP god travel factor min'] = ps.godTravelMin;
+  row['COST religion year steps (ms per year, mean)'] = ps.msReligion / Math.max(1, Math.floor(sim.tick / 52));
+  row['COST rival year (ms per year, mean)'] = ps.msYear / Math.max(1, Math.floor(sim.tick / 52));
+  row['COST rival faith (us per tick, mean)'] = (1000 * ps.msTick) / Math.max(1, sim.tick);
+  for (let t = 1; t <= TRAIT_COUNT_ALL; t++) row[`trait ${String(t).padStart(2)} ${TRAITS[t].name}`] = present[t];
   return row;
 }
 
@@ -246,9 +307,15 @@ for (const variant of variants) {
   const [name, spec] = variant.split(':');
   Object.assign(RELIGION, religionDefaults);
   Object.assign(MANDATE, mandateDefaults);
+  Object.assign(STEP2, step2Defaults);
+  STEP2.timing = 1;
   if (spec) for (const kv of spec.split(',')) {
     const [k, v] = kv.split('=');
-    if (k.startsWith('mandate.')) {
+    if (k.startsWith('step2.')) {
+      const key = k.slice(6);
+      if (!(key in STEP2)) throw new Error(`unknown STEP2 key ${key}`);
+      (STEP2 as Record<string, number>)[key] = Number(v);
+    } else if (k.startsWith('mandate.')) {
       const key = k.slice(8);
       if (!(key in MANDATE)) throw new Error(`unknown MANDATE key ${key}`);
       (MANDATE as Record<string, number>)[key] = Number(v);
@@ -260,6 +327,7 @@ for (const variant of variants) {
   const rows: Record<string, Row[]> = {};
   const series: number[][] = [];
   const t0 = Date.now();
+  const pool = { life: [] as number[], decay: [] as number[], age: [[], [], [], []] as number[][], age0: [[], [], [], []] as number[][], godLife: [] as number[], castsPerGod: [] as number[], stack: new Int32Array(65), endStack: new Int32Array(65), casts: new Int32Array(31), hits: new Int32Array(31), over: [] as string[], firstAwake: [] as number[], awakened: [] as number[], maxStack: [] as number[], noRival: 0 };
   for (let seed = 1; seed <= worlds; seed++) {
     const sim = createSimulation(generateWorld({ seed }));
     let overYear = 0;
@@ -273,6 +341,30 @@ for (const variant of variants) {
       (rows[year] ??= []).push(measure(sim, overYear));
     }
     series.push(line);
+    {
+      const ps = proto(sim).stats;
+      pool.life.push(...ps.life);
+      pool.decay.push(...ps.lifeDecay);
+      for (let i = 0; i < 4; i++) {
+        pool.age[i].push(...ps.ageAll[i]);
+        pool.age0[i].push(...ps.age0[i]);
+      }
+      pool.godLife.push(...ps.godLife);
+      pool.castsPerGod.push(...ps.castsPerGod);
+      for (let i = 0; i < 65; i++) {
+        pool.stack[i] += ps.stackHist[i];
+        pool.endStack[i] += ps.endStackHist[i];
+      }
+      for (let i = 0; i < 31; i++) {
+        pool.casts[i] += ps.casts[i];
+        pool.hits[i] += ps.hitsPlayer[i];
+      }
+      if (ps.awakened > 0) pool.firstAwake.push(ps.firstAwake);
+      else pool.noRival++;
+      pool.awakened.push(ps.awakened);
+      pool.maxStack.push(ps.maxStack);
+      if (overYear > 0) pool.over.push(`seed ${seed}: year ${overYear}, harmful rival hits on the player's peoples ${ps.hitsPlayerPeople} (Doubt/Restless/Lost/Sunder on his faith ${ps.hitsPlayer[15] + ps.hitsPlayer[12] + ps.hitsPlayer[26] + ps.hitsPlayer[27]}), rivals ${ps.awakened}`);
+    }
     process.stderr.write(`${name} seed ${seed} done${overYear ? ` (game over year ${overYear})` : ''} ${(Date.now() - t0) / 1000}s\n`);
   }
   const result: Result = { variant: name, worlds, rows };
@@ -281,5 +373,14 @@ for (const variant of variants) {
   const mean = (k: string) => last.reduce((s, r) => s + (r[k] ?? 0), 0) / last.length;
   console.log(`year ${checkpoints[checkpoints.length - 1]}: people ${mean('people').toFixed(0)}, peoples ${mean('peoples').toFixed(1)}, settlements ${mean('settlements').toFixed(0)}, wars ${mean('wars declared (total)').toFixed(1)}, alliances ${mean('alliances signed (total)').toFixed(1)}, rebellions ${mean('REBELLIONS (total)').toFixed(2)}, schisms ${mean('schisms (total)').toFixed(2)} (to a rebellion ${mean('schisms leading to a rebellion %').toFixed(1)} %), game over ${mean('game over (1 = no believers)').toFixed(2)}`);
   console.log(`player believers every 50 years (mean, ended worlds count as 0): ${[...Array(Math.floor(checkpoints[checkpoints.length - 1] / 50)).keys()].map((i) => Math.round(series.reduce((s, l) => s + (l[i] ?? 0), 0) / series.length)).join(' ')}`);
+  const p = (v: number[]) => `${median(v).toFixed(1)} (n=${v.length})`;
+  const listHist = (h: Int32Array, from = 1) => [...h].map((n, k) => [k, n] as const).filter(([k, n]) => k >= from && n > 0).map(([k, n]) => `${k}:${n}`).join(' ');
+  console.log(`STEP2 SUMMARY ${name}: traits per religion, median at age 50/100/200/300: ${[0, 1, 2, 3].map((i) => p(pool.age[i])).join(' | ')}; religion 0 only: ${[0, 1, 2, 3].map((i) => p(pool.age0[i])).join(' | ')}`);
+  console.log(`  trait life, removed (median / mean years): ${p(pool.life)} / ${(pool.life.reduce((a, b) => a + b, 0) / Math.max(1, pool.life.length)).toFixed(1)}; faded by themselves: ${p(pool.decay)}`);
+  console.log(`  rival gods per world: ${pool.awakened.join(' ')}; worlds without one: ${pool.noRival}; first awakening (median year): ${p(pool.firstAwake)}; life of dead gods (median): ${p(pool.godLife)}; casts per god (median): ${p(pool.castsPerGod)}`);
+  console.log(`  casts by ability: ${[...pool.casts].map((n, k) => (n ? `${ABILITIES[k].name} ${n}` : '')).filter(Boolean).join(', ') || '-'}`);
+  console.log(`  harmful hits on the player by ability: ${[...pool.hits].map((n, k) => (n ? `${ABILITIES[k].name} ${n}` : '')).filter(Boolean).join(', ') || '-'}`);
+  console.log(`  stack k reached (cast count by k): ${listHist(pool.stack)}; highest k per world: ${pool.maxStack.join(' ')}; k at expiry: ${listHist(pool.endStack)}`);
+  console.log(`  game overs: ${pool.over.length ? pool.over.join(' ; ') : 'none'}`);
   if (outArg) writeFileSync(outArg.slice(4).replace(/\.json$/, `-${name}.json`), JSON.stringify(result));
 }

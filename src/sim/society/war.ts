@@ -2013,6 +2013,16 @@ function resolveBattles(sim: Simulation): void {
   }
 }
 
+/** Whether hex `cell` touches the sea or a lake. */
+function coastal(sim: Simulation, cell: number): boolean {
+  const w = sim.world;
+  for (let d = 0; d < DIRECTION_COUNT; d++) {
+    const x = w.neighbors[cell * DIRECTION_COUNT + d];
+    if (x >= 0 && isWaterBiome(w.biome[x])) return true;
+  }
+  return false;
+}
+
 /**
  * The attacker's armies (groupA) against the defender's (groupB). In a field
  * battle they fight at once. At the goal seat the defenders (garrison and
@@ -2056,6 +2066,16 @@ function fight(sim: Simulation, s: number, cell: number, na: number, nb: number)
   BATTLE_LEADER.takenA = lev[civA * LEVERS + L.lossTaken];
   BATTLE_LEADER.takenB = lev[civB * LEVERS + L.lossTaken];
   BATTLE_LEADER.extraB = sim.world.owner[cell] === civB ? lev[civB * LEVERS + L.defExtra] : 0;
+  // Religion step 2 (traits Crusader Banners, Tide Priests): strength only on foreign land, defense on the own coast. Neutral levers: no change.
+  const foreignA = sim.world.owner[cell] !== civA ? lev[civA * LEVERS + L.strengthForeign] : 1;
+  const foreignB = sim.world.owner[cell] !== civB ? lev[civB * LEVERS + L.strengthForeign] : 1;
+  if (foreignA !== 1 || foreignB !== 1) {
+    for (let t = 0; t < TROOP_TYPES; t++) {
+      inp[BI.factor + t] *= foreignA;
+      inp[BI.SIDE + BI.factor + t] *= foreignB;
+    }
+  }
+  if (sim.world.owner[cell] === civB && lev[civB * LEVERS + L.coastDef] !== 0 && coastal(sim, cell)) BATTLE_LEADER.extraB += lev[civB * LEVERS + L.coastDef];
   const result = fightBattle(inp, defense, out);
   if (seat) {
     if (w.wSiegeStart[s] < 0 && besiegerStrength(sim, s) > 0) startSiege(sim, s);

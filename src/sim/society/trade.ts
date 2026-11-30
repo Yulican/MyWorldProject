@@ -1125,10 +1125,12 @@ export function advanceTrips(sim: Simulation): void {
       let money = trade.tripCargo[cargo + TradeGood.Money] * keep;
       trade.lost[TradeGood.Money] += trade.tripCargo[cargo + TradeGood.Money] - money;
       if (open) {
-        const paid = Math.min(owed, economy.money[target]);
+        // Guild Blessing: the buyer pays the sale value factor more (neutral 1).
+        const sv = deal ? sim.leaders.lev[owner[home] * LEVERS + L.saleValue] : 1;
+        const paid = sv === 1 ? Math.min(owed, economy.money[target]) : Math.min(owed * sv, economy.money[target]);
         economy.money[target] -= paid;
         money += paid;
-        owed -= paid;
+        owed -= sv === 1 ? paid : paid / sv;
         // Buy what home asked for with the money, or take it as payment for the rest.
         let load = MERCHANT_LOAD * sim.leaders.lev[owner[home] * LEVERS + L.load];
         for (let g = 0; g < TRADE_GOODS; g++) load -= trade.tripCargo[cargo + g] * WEIGHT[g];

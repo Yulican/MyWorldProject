@@ -13,6 +13,7 @@ import { updateTradeBuildings } from './trade';
 import { BELIEVER_FAITH, TickPart, killInhabitant, type Simulation } from './simulation';
 import { MAXR, NO_RELIGION, blessDoctrine, blessable, canSpark, canSunder, covenant, faithDisaster, loseDoctrine, religionAlive, sparkFaith, sunderFaith, traitCount as faithTraits } from './religion';
 import { decreeOfGrace, hasUnrest } from './mandate';
+import { GODS_N, STEP2, proto, stackFactor, stackPow } from './step2';
 
 // Gacha and the god's abilities ("Design Documents/Requirement Gacha.md"). The player's state (Faith, pulls,
 // charges, the random numbers "gacha") and the god layer: timed effects in one list (section 7.1), the fires
@@ -523,9 +524,9 @@ export function canCast(sim: Simulation, ability: number, target: number, option
       return hasLeader(sim, target);
     // The flag waits for the next successor: once set, a second charge would do nothing.
     case Ab.YoungHeir:
-      return hasLeader(sim, target) && sim.leaders.youngHeir[target] === 0;
+      return hasLeader(sim, target) && (sim.leaders.youngHeir[target] === 0 || STEP2.b === 1);
     case Ab.DynastysHeir:
-      return hasLeader(sim, target) && sim.leaders.heirInherits[target] === 0;
+      return hasLeader(sim, target) && (sim.leaders.heirInherits[target] === 0 || STEP2.b === 1);
     case Ab.HonedMind:
       return hasLeader(sim, target) && traitCount(sim, target) > 0;
     case Ab.RerollDestiny:
@@ -652,11 +653,32 @@ function chronicleCast(sim: Simulation, ability: number, target: number, option:
   sim.chronicle.push({ tick: sim.tick, text: `You cast ${a.name} on ${on}.`, cell, important: false });
 }
 
+/** The god casting (religion step 2: 0 the player, else a rival god = its religion) and its random sequence ("gods"); null = the player's. */
+let casterGod = 0;
+let rngOverride: Rng | null = null;
+const rngNow = (sim: Simulation): Rng => rngOverride ?? sim.gacha.rng;
+
+/**
+ * Casts `ability` for a rival god (religion step 2, gods.ts): the target check and the effect as for the player, a
+ * stack shared with the player's (Prophet's Light per god), the random numbers from the gods' sequence, no chronicle line.
+ * No charge is handled here. Returns false for an invalid target.
+ */
+export function castAs(sim: Simulation, god: number, ability: number, target: number, option = 0): boolean {
+  if (!canCast(sim, ability, target, option)) return false;
+  casterGod = god;
+  rngOverride = proto(sim).rng;
+  applyAbility(sim, ability, target, option);
+  casterGod = 0;
+  rngOverride = null;
+  return true;
+}
+
 function applyAbility(sim: Simulation, ability: number, target: number, option: number): void {
   const g = sim.gacha;
   const w = sim.world;
+  const rng = rngNow(sim);
   // The chronicle names the hex's biome before the change.
-  chronicleCast(sim, ability, target, option);
+  if (casterGod === 0) chronicleCast(sim, ability, target, option);
   // An intervention on the land is a disaster for the faiths there (Requirement Religion 4.5, Omen Readers).
   if (ABILITIES[ability].category === Category.Land && ability !== Ab.Drought && ability !== Ab.FertileBlessing && ability !== Ab.WildFire && ability !== Ab.BiomeShift) faithDisaster(sim, target);
   switch (ability) {
@@ -671,8 +693,8 @@ function applyAbility(sim: Simulation, ability: number, target: number, option: 
     case Ab.Doubt:
     case Ab.GoldenHarvest:
       startEffect(sim, ability, target);
-      if (ability === Ab.ProphetsLight) faithOnce(sim, target, GACHA.faithOnce);
-      if (ability === Ab.Doubt) faithOnce(sim, target, -GACHA.faithOnce);
+      if (ability === Ab.ProphetsLight) faithOnce(sim, target, GACHA.faithOnce, casterGod);
+      if (ability === Ab.Doubt) faithOnce(sim, target, -GACHA.faithOnce, casterGod);
       return;
     case Ab.ExhaustedSoil: {
       for (let r = 0; r < RESOURCE_COUNT; r++) w.resources[target * RESOURCE_COUNT + r] *= 0.1;
@@ -692,7 +714,7 @@ function applyAbility(sim: Simulation, ability: number, target: number, option: 
       const n = veinChoices(sim, target);
       let sum = 0;
       for (let i = 0; i < n; i++) sum += DEPOSITS[veinPick[i]].frequency;
-      let r = g.rng() * sum;
+      let r = rng() * sum;
       let d = veinPick[n - 1];
       for (let i = 0; i < n; i++) {
         r -= DEPOSITS[veinPick[i]].frequency;
@@ -734,32 +756,35 @@ function applyAbility(sim: Simulation, ability: number, target: number, option: 
       return;
     }
     case Ab.GiftOfTrait:
-      giveGodTrait(sim, target, null, g.rng);
+      giveGodTrait(sim, target, null, rng);
       return;
     case Ab.MarkOfWeakness:
-      giveGodTrait(sim, target, WEAKENING, g.rng);
+      giveGodTrait(sim, target, WEAKENING, rng);
       return;
     case Ab.LongLife:
     case Ab.BrittleCrown:
-      sim.leaders.ageShift[target] = ability === Ab.LongLife ? -LEADER.ageShift : LEADER.ageShift;
+      {
+        const d = ability === Ab.LongLife ? -LEADER.ageShift : LEADER.ageShift;
+        sim.leaders.ageShift[target] = STEP2.b ? Math.max(-120, Math.min(120, sim.leaders.ageShift[target] + d)) : d;
+      }
       return;
     case Ab.RerollDestiny:
-      rerollGoal(sim, target, g.rng);
+      rerollGoal(sim, target, rng);
       return;
     case Ab.YoungHeir:
-      sim.leaders.youngHeir[target] = 1;
+      sim.leaders.youngHeir[target] = STEP2.b ? Math.min(255, sim.leaders.youngHeir[target] + 1) : 1;
       return;
     case Ab.DynastysHeir:
-      sim.leaders.heirInherits[target] = 1;
+      sim.leaders.heirInherits[target] = STEP2.b ? Math.min(255, sim.leaders.heirInherits[target] + 1) : 1;
       return;
     case Ab.HonedMind:
-      honeTrait(sim, target, g.rng);
+      honeTrait(sim, target, rng);
       return;
     case Ab.BlessedDoctrine:
-      blessDoctrine(sim, target, g.rng);
+      blessDoctrine(sim, target, rng);
       return;
     case Ab.LostDoctrine:
-      loseDoctrine(sim, target, g.rng);
+      loseDoctrine(sim, target, rng);
       return;
     case Ab.SunderTheFaith:
       sunderFaith(sim, target);
@@ -768,7 +793,7 @@ function applyAbility(sim: Simulation, ability: number, target: number, option: 
       sparkFaith(sim, target);
       return;
     case Ab.CovenantOfOne:
-      if (option >= 0 && option !== target) covenant(sim, target, option, g.rng);
+      if (option >= 0 && option !== target) covenant(sim, target, option, rng);
       return;
     case Ab.DecreeOfGrace:
       startEffect(sim, ability, target);
@@ -778,12 +803,20 @@ function applyAbility(sim: Simulation, ability: number, target: number, option: 
 }
 const shiftCells = new Int32Array(7);
 
-/** A timed effect starts: the same ability on the same target replaces the running one (its duration starts over). */
+/**
+ * A timed effect starts: the same ability on the same target runs on: replaced (its duration starts over), or with
+ * STEP2.b stacked (k + 1, the duration starts over at the full base; Requirement Gacha 7.1a). Prophet's Light is one
+ * effect per casting god, everything else one for all gods.
+ */
 function startEffect(sim: Simulation, ability: number, target: number): void {
   const g = sim.gacha;
+  const P = STEP2.b || STEP2.c ? proto(sim) : null;
+  const god = ability === Ab.ProphetsLight ? casterGod : 0;
   let slot = -1;
+  let stack = 1;
   for (let i = 0; i < MAX_EFFECTS; i++) {
-    if (g.effAbility[i] === ability && g.effTarget[i] === target) {
+    if (g.effAbility[i] === ability && g.effTarget[i] === target && (P === null || P.effGod[i] === god)) {
+      if (STEP2.b) stack = P!.effStack[i] + 1;
       endEffect(sim, i);
       slot = i;
       break;
@@ -795,6 +828,15 @@ function startEffect(sim: Simulation, ability: number, target: number): void {
   g.effTarget[slot] = target;
   g.effEnd[slot] = sim.tick + ABILITIES[ability].years * TICKS_PER_YEAR;
   g.effCount[slot] = 0;
+  if (P) {
+    P.effStack[slot] = Math.min(65535, stack);
+    P.effGod[slot] = god;
+    if (STEP2.b) {
+      const ps = P.stats;
+      ps.stackHist[Math.min(64, stack)]++;
+      if (stack > ps.maxStack) ps.maxStack = stack;
+    }
+  }
   if (g.effEnd[slot] < g.nextEnd) g.nextEnd = g.effEnd[slot];
   if (ability === Ab.FertileBlessing || ability === Ab.Drought) applyLand(sim, slot);
   else recomputeGod(sim, target);
@@ -807,6 +849,7 @@ function applyLand(sim: Simulation, slot: number): void {
   const ability = g.effAbility[slot];
   const n = area(sim, g.effTarget[slot], ABILITIES[ability].radius, false);
   const o = slot * MAX_AREA;
+  const fk = STEP2.b ? stackFactor(proto(sim).effStack[slot]) : 1;
   for (let i = 0; i < n; i++) {
     const c = areaOut[i];
     g.effCells[o + i] = c;
@@ -814,13 +857,18 @@ function applyLand(sim: Simulation, slot: number): void {
     if (ability === Ab.FertileBlessing) {
       const k = c * RESOURCE_COUNT + Resource.Fertility;
       const before = w.resourceCapacity[k];
-      w.resourceCapacity[k] = Math.min(1, before * 1.25);
+      w.resourceCapacity[k] = Math.min(1, before * stackPow(1.25, fk));
       g.effDelta[o + i] = w.resourceCapacity[k] - before;
       // Fertility at once up to the (new) capacity.
       w.resources[k] = w.resourceCapacity[k];
     } else {
       const before = w.moisture[c];
-      w.moisture[c] = before - 0.25;
+      w.moisture[c] = before - 0.25 * fk;
+      // Natural limit (Requirement Gacha 7.1a): moisture never below 0 (only with stacking).
+      if (STEP2.b && w.moisture[c] < 0) {
+        w.moisture[c] = Math.min(before, 0);
+        proto(sim).stats.moistureClamp++;
+      }
       g.effDelta[o + i] = w.moisture[c] - before;
     }
     updateCellSupply(sim, c);
@@ -882,7 +930,10 @@ function expireEffects(sim: Simulation): void {
   let next = Infinity;
   for (let i = 0; i < MAX_EFFECTS; i++) {
     if (g.effAbility[i] < 0) continue;
-    if (g.effEnd[i] <= sim.tick) endEffect(sim, i);
+    if (g.effEnd[i] <= sim.tick) {
+      if (STEP2.b) proto(sim).stats.endStackHist[Math.min(64, proto(sim).effStack[i])]++;
+      endEffect(sim, i);
+    }
     else if (g.effEnd[i] < next) next = g.effEnd[i];
   }
   g.nextEnd = next;
@@ -892,35 +943,48 @@ function expireEffects(sim: Simulation): void {
 function recomputeGod(sim: Simulation, civ: number): void {
   const g = sim.gacha;
   if (civ <= 0 || civ >= LEADER_CIVS) return;
+  const P = proto(sim);
+  const stacked = STEP2.b === 1;
   const o = civ * LEVERS;
   setIdentity(g.godLev, civ);
   let light = 0;
   let doubt = 0;
   let divine = 0;
   let legit = 0;
+  if (STEP2.c) for (let r = 0; r < GODS_N; r++) P.rivalLight[civ * GODS_N + r] = 0;
   for (let i = 0; i < MAX_EFFECTS; i++) {
     const a = g.effAbility[i];
     if (a < 0 || g.effTarget[i] !== civ) continue;
-    if (a === Ab.FruitfulWaters) g.godLev[o + L.birth] *= 1.1;
-    else if (a === Ab.LeanYears) g.godLev[o + L.birth] *= 0.9;
-    else if (a === Ab.GratefulHearts) divine += 3;
-    else if (a === Ab.RestlessSpirits) divine -= 3;
+    const fk = stacked ? stackFactor(P.effStack[i]) : 1;
+    if (a === Ab.FruitfulWaters) g.godLev[o + L.birth] *= stackPow(1.1, fk);
+    else if (a === Ab.LeanYears) g.godLev[o + L.birth] *= stackPow(0.9, fk);
+    else if (a === Ab.GratefulHearts) divine += 3 * fk;
+    else if (a === Ab.RestlessSpirits) divine -= 3 * fk;
     else if (a === Ab.Wanderlust) {
-      g.godLev[o + L.settleOver] *= 0.95;
-      g.godLev[o + L.travel] *= 0.8;
-    } else if (a === Ab.ProphetsLight) light += 0.03;
-    else if (a === Ab.Doubt) doubt += 0.03;
-    else if (a === Ab.DecreeOfGrace) legit += 10;
+      g.godLev[o + L.settleOver] *= stackPow(0.95, fk);
+      g.godLev[o + L.travel] *= stackPow(0.8, fk);
+    } else if (a === Ab.ProphetsLight) {
+      if (P.effGod[i] !== 0) P.rivalLight[civ * GODS_N + P.effGod[i]] += 0.03 * fk;
+      else light += 0.03 * fk;
+    } else if (a === Ab.Doubt) doubt += 0.03 * fk;
+    else if (a === Ab.DecreeOfGrace) legit += 10 * fk;
     else if (a === Ab.GoldenHarvest) {
-      g.godLev[o + L.harvest] *= 1.15;
-      g.godLev[o + L.load] *= 1.15;
-      g.godLev[o + L.food] *= 1.15;
+      g.godLev[o + L.harvest] *= stackPow(1.15, fk);
+      g.godLev[o + L.load] *= stackPow(1.15, fk);
+      g.godLev[o + L.food] *= stackPow(1.15, fk);
     }
   }
   // Prophet's Light belongs to the casting god (the player's religion); Doubt acts on every religion (religion.ts faithStep).
   g.godLight[civ] = light;
   g.godDoubt[civ] = doubt;
   g.godLegit[civ] = legit;
+  const ps = P.stats;
+  if (Math.abs(divine) > GACHA.divineCap) ps.divineClamp++;
+  if (Math.abs(divine) > ps.divineMax) ps.divineMax = Math.abs(divine);
+  const birth = g.godLev[o + L.birth];
+  if (birth > ps.godBirthMax) ps.godBirthMax = birth;
+  if (birth < ps.godBirthMin) ps.godBirthMin = birth;
+  if (g.godLev[o + L.travel] < ps.godTravelMin) ps.godTravelMin = g.godLev[o + L.travel];
   g.divine[civ] = clamp(divine, -GACHA.divineCap, GACHA.divineCap);
   const food = sim.leaders.lev[o + L.food];
   combineLevers(sim, civ);
@@ -935,7 +999,7 @@ function recomputeGod(sim: Simulation, civ: number): void {
  * Prophet's Light (+): the faith of people `civ`'s inhabitants in the player's religion changes once; Doubt (-):
  * their faith in every religion (Omen Readers half). Booked in the faith ledger (the player's believers).
  */
-function faithOnce(sim: Simulation, civ: number, amount: number): void {
+function faithOnce(sim: Simulation, civ: number, amount: number, god = 0): void {
   const pop = sim.pop;
   const people = sim.civs[civ];
   const rs = sim.religion;
@@ -943,7 +1007,7 @@ function faithOnce(sim: Simulation, civ: number, amount: number): void {
   for (let i = 0; i < pop.end; i++) {
     if (!pop.alive[i] || pop.civ[i] !== civ) continue;
     const r = pop.religion[i];
-    if (r === NO_RELIGION || (amount > 0 && r !== 0)) continue;
+    if (r === NO_RELIGION || (amount > 0 && r !== god)) continue;
     const before = pop.faith[i];
     pop.faith[i] = clamp(before + (amount < 0 && rs.rOmen[r] > 0 ? amount * 0.5 : amount), 0, 1);
     if (r !== 0) continue;
@@ -1153,7 +1217,8 @@ function advanceFires(sim: Simulation): void {
   const pop = sim.pop;
   for (let i = 0; i < pop.end; i++) {
     if (!pop.alive[i] || g.burning[pop.cell[i]] === 0) continue;
-    if (g.rng() < GACHA.fireDeaths) killInhabitant(sim, i);
+    // Tide Priests: disaster damage x the lever of the hex's people (neutral 1).
+    if (g.rng() < GACHA.fireDeaths * sim.leaders.lev[pop.civ[i] * LEVERS + L.disasterMul]) killInhabitant(sim, i);
   }
   // Spread from the hexes burning at the week's start (new ones start next week).
   const count = g.fireCount;

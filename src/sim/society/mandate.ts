@@ -7,6 +7,7 @@ import { MAXR, heresyFactor, markFaithRebellion, stateFaith, within } from './re
 import { REBEL_CHECK, inRebellion, measureCells, prepareRebellionCells } from './rebellion';
 import { changeCiv, foundCivilization, mostPopulousCell, record, type Simulation } from './simulation';
 import { startRebelWar } from './war';
+import { proto } from './step2';
 
 // The Mandate ("Design Documents/Requirement Mandat.md", frozen set "ab"): loyalty per settlement (reach, satisfaction,
 // faith/Heresy with the neighbors' gradient, the realm's legitimacy, garrison, grace, reconciliation), legitimacy per
@@ -242,7 +243,7 @@ function updateLegitimacy(sim: Simulation): void {
     m.legitEvents[c] = ev;
     if (s.counter[c] !== m.seenCounter[c]) {
       // A new leader (not a people's first): an heir who inherited from the predecessor costs less.
-      if (m.seenCounter[c] !== 0) m.succ[c] = s.inheritedLast[c] ? MANDATE.dynasty : MANDATE.succession;
+      if (m.seenCounter[c] !== 0) m.succ[c] = (s.inheritedLast[c] ? MANDATE.dynasty : MANDATE.succession) + sim.leaders.lev[c * LEVERS + L.succLoyalty];
       m.seenCounter[c] = s.counter[c];
     }
     m.succ[c] *= MANDATE.successionFade;
@@ -344,7 +345,12 @@ function updateLoyalty(sim: Simulation): void {
       faith = prev + Math.max(-MANDATE.faithStep, Math.min(MANDATE.faithStep, faith - prev));
     }
     const legit = m.legit[o];
-    const T = Math.max(0, Math.min(100, MANDATE.base + reach + sat + faith + legit + garrisonValue(sim, c) + m.rec[c] + m.grace[c]));
+    const rawT = MANDATE.base + reach + sat + faith + legit + garrisonValue(sim, c) + m.rec[c] + m.grace[c];
+    const T = Math.max(0, Math.min(100, rawT));
+    const ps = proto(sim).stats;
+    ps.loyaltyYears++;
+    if (rawT < 0) ps.loyaltyLow++;
+    else if (rawT > 100) ps.loyaltyHigh++;
     m.parts[c * 4] = reach;
     m.parts[c * 4 + 1] = sat;
     m.parts[c * 4 + 2] = faith;

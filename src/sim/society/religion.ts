@@ -5,6 +5,7 @@ import { Culture } from './culture';
 import { PAIRS } from './diplomacy';
 import { ATTR_SLOTS, EVENTS, Ev, L, LEADER_CIVS, LEVERS, LEVER_KIND, combineLevers } from './leaders';
 import { record, type Simulation } from './simulation';
+import { STEP2, nowMs, proto } from './step2';
 
 // Religion, step 1 ("Design Documents/Requirement Religion.md", frozen set "ab"): up to 16 religions as objects
 // with traits (24 in 8 themes, levels 1-3), one religion per inhabitant (`pop.religion`, its faith `pop.faith`),
@@ -140,7 +141,11 @@ export const RELIGION = {
 
 export const MAXR = 16;
 /** Trait slots per religion (natural 5, the god up to 7). */
-export const SLOTS = 7;
+export const SLOTS = 38;
+/** Trait slots the god may fill (step 1: 7; step 2 (A): no maximum, only the pool and the exclusions). */
+const hardSlots = (): number => (STEP2.a ? SLOTS : 7);
+/** Traits of the pool in use: the 24 of step 1, or 38 with A. */
+const poolN = (): number => (STEP2.a ? TRAIT_COUNT_ALL : TRAIT_COUNT);
 const CIVS = LEADER_CIVS;
 const NK = 14;
 /** Event kinds (K). */
@@ -189,7 +194,7 @@ export type TraitDef = {
   /** One line about it for the panel. */
   about: string;
 };
-export const THEMES = ['War', 'Fertility', 'Order', 'Mission', 'Openness', 'Asceticism', 'Ancestors', 'Sea & Wandering'] as const;
+export const THEMES = ['War', 'Fertility', 'Order', 'Mission', 'Openness', 'Asceticism', 'Ancestors', 'Sea & Wandering', 'Lore', 'Guilds & Craft'] as const;
 
 /** Trait ids (index into TRAITS, 1..24). Stored per religion: append only. */
 export const Trait = {
@@ -218,7 +223,9 @@ export const Trait = {
   WayfarersFaith: 23,
   OmenReaders: 24,
 } as const;
+/** The 24 traits of step 1 and the whole pool of step 2 (38). */
 export const TRAIT_COUNT = 24;
+export const TRAIT_COUNT_ALL = 38;
 
 /** The pool (Requirement 4.2), effects at level 2. */
 export const TRAITS: readonly TraitDef[] = [
@@ -247,14 +254,32 @@ export const TRAITS: readonly TraitDef[] = [
   { name: 'Sea Gods', theme: 7, lev: [[L.tripRange, 1.15], [L.lossTrade, 0.7]], sat: 0, src: [K.Trade], counter: -1, attrs: [], about: 'The sea carries its merchants.' },
   { name: "Wayfarers' Faith", theme: 7, lev: [[L.settleOver, 0.97], [L.travel, 0.85]], sat: -1, carry: 1.5, src: [K.Settled], counter: -1, attrs: [18], about: 'Always on the move.' },
   { name: 'Omen Readers', theme: 7, lev: [], sat: 2, src: [K.Disaster], counter: -1, attrs: [], about: 'Reads the will of the gods in disasters.' },
+  // 25-38: step 2 (Requirement 4.2), in the pool only with STEP2.a.
+  { name: 'Crusader Banners', theme: 0, lev: [[L.strengthForeign, 1.05], [L.exhaust, 1]], sat: 0, carry: 1.3, src: [K.War, K.WarWon], counter: -1, attrs: [], about: 'Fights stronger abroad; soldiers carry the faith.' },
+  { name: 'First Fruits', theme: 1, lev: [[L.food, 1.04], [L.reserve, 1.2]], sat: 0, src: [K.Hardship, K.Peace], counter: -1, attrs: [], about: 'The first of the harvest is kept.' },
+  { name: 'Law of the Land', theme: 2, lev: [[L.rebel, 1.1]], sat: 1, heresy: 0.8, src: [K.Uprising, K.Succession], counter: -1, attrs: [], about: 'Faith and law go together.' },
+  { name: 'Wandering Prophets', theme: 3, lev: [[L.travel, 0.9]], sat: 0, pull: 1.2, carry: 1.6, src: [K.Settled, K.Trade], counter: -1, attrs: [], about: 'Prophets walk with the settlers.' },
+  { name: 'Interfaith Councils', theme: 4, lev: [[L.openTrust, -5], [L.pactTrust, -5]], sat: 0, merge: 1.5, kin: 3, xeno: 0.7, src: [K.Pact, K.Trade], counter: -1, attrs: [], about: 'Priests of many faiths sit together.' },
+  { name: 'Hermit Monks', theme: 5, lev: [[L.upkeepAll, 0.92]], sat: -0.5, devotion: 0.02, src: [K.Hardship], counter: -1, attrs: [], about: 'Devout and frugal hermits.' },
+  { name: 'Hall of Elders', theme: 6, lev: [[L.rebel, 1.05], [L.succLoyalty, 1]], sat: 0, hold: 1.15, src: [K.Succession, K.Peace], counter: -1, attrs: [], about: 'The elders smooth the change of ruler.' },
+  { name: 'Tide Priests', theme: 7, lev: [[L.tripRange, 1.1], [L.coastDef, 0.1], [L.disasterMul, 0.8]], sat: 0, src: [K.Trade, K.Disaster], counter: -1, attrs: [], about: 'Priests of the tides guard the coast.' },
+  { name: "Scribes' Order", theme: 8, lev: [[L.buildTime, 0.9], [L.dealAmount, 1.1]], sat: 0, half: true, devotion: 0.01, src: [K.Trade, K.Succession], counter: -1, attrs: [], about: 'Scribes keep the books of the temple and the town.' },
+  { name: "Oracle's Counsel", theme: 8, lev: [[L.warChanceMul, 0.9]], sat: 1, src: [K.Disaster, K.Peace], counter: -1, attrs: [], about: 'Oracles advise against rash wars; doubt bites less.' },
+  { name: 'Forbidden Knowledge', theme: 8, lev: [[L.buildCost, 0.92]], sat: -1, hold: 1.3, schism: 1.3, src: [K.Pressure, K.Hardship], counter: -1, attrs: [], about: 'Secret lore binds the few and splits the many.' },
+  { name: 'Guild Blessing', theme: 9, lev: [[L.load, 1.1], [L.tollAsk, 0.9], [L.saleValue, 1.03]], sat: 0, src: [K.Trade], counter: -1, attrs: [], about: 'The guilds trade a little better.' },
+  { name: "Artisans' Patron", theme: 9, lev: [[L.buildCost, 0.92], [L.upkeepAll, 1.05]], sat: 1, src: [K.Trade], counter: -1, attrs: [], about: 'Patron of the crafts.' },
+  { name: "Miser's Faith", theme: 9, lev: [[L.income, 0.06], [L.sold, 0.9]], sat: -1, src: [K.Trade, K.Hardship], counter: -1, attrs: [], about: 'Counts every coin.' },
 ];
 
 /** Exclusion pairs (Requirement 4.3). */
-const EXCLUDE: readonly (readonly [number, number])[] = [[1, 2], [2, 3], [4, 16], [6, 23], [8, 9], [10, 12], [11, 13], [11, 15], [12, 13], [16, 17]];
-const excludes = new Uint8Array(25 * 25);
+const EXCLUDE: readonly (readonly [number, number])[] = [[1, 2], [2, 3], [4, 16], [6, 23], [8, 9], [10, 12], [11, 13], [11, 15], [12, 13], [16, 17],
+  // Step 2 (4.3): 11 new pairs.
+  [2, 25], [12, 28], [16, 26], [11, 29], [17, 30], [27, 30], [33, 35], [13, 35], [1, 34], [36, 38], [8, 38]];
+const TS = 39;
+const excludes = new Uint8Array(TS * TS);
 for (const [a, b] of EXCLUDE) {
-  excludes[a * 25 + b] = 1;
-  excludes[b * 25 + a] = 1;
+  excludes[a * TS + b] = 1;
+  excludes[b * TS + a] = 1;
 }
 /** Levers the trade scale halves. */
 const TRADE_LEVERS = new Uint8Array(LEVERS);
@@ -262,8 +287,8 @@ for (const k of [L.load, L.tripRange, L.dealAmount, L.lossTrade, L.tollAsk, L.bu
 /** Themes a culture brings (index Culture). */
 const CULTURE_THEMES: readonly (readonly number[])[] = [[7], [0], [1], [7], [3, 5]];
 /** Kinds of trait source per trait: bit mask over K (for the draws). */
-const SRC_MASK = new Int32Array(25);
-for (let t = 1; t <= TRAIT_COUNT; t++) for (const k of TRAITS[t].src) SRC_MASK[t] |= 1 << k;
+const SRC_MASK = new Int32Array(TS);
+for (let t = 1; t <= TRAIT_COUNT_ALL; t++) for (const k of TRAITS[t].src) SRC_MASK[t] |= 1 << k;
 
 export type ReligionStats = {
   start: number;
@@ -407,7 +432,7 @@ export type Religions = {
 function newStats(): ReligionStats {
   return {
     start: 0, folk: 0, schism: 0, spark: 0, merged: 0, died: 0, blockedFull: 0, lifeSum: 0, levelUp: 0, levelDown: 0, traitReplace: 0,
-    traitGain: new Int32Array(25), traitLose: new Int32Array(25), schismsOf0: 0, maxTension0: 0,
+    traitGain: new Int32Array(TS), traitLose: new Int32Array(TS), schismsOf0: 0, maxTension0: 0,
     seeded: 0, dDied: 0, dMerged: 0, dWon: new Int32Array(4), faithRebellions: 0, schismRebels: 0, schismVassals: 0, faithJoinsRebel: 0, faithJoinsMother: 0,
     wars: 0, holyWars: 0, holyJoins: 0, holyLost: 0, conquests: 0, carryVisits: 0, disasters: 0, yearsFull: 0,
     stateSucc: 0, stateConv: 0, stateDeath: 0, stateToDaughter: 0,
@@ -492,7 +517,7 @@ export function createReligions(world: World): Religions {
 }
 
 const year = (sim: Simulation) => Math.floor(sim.tick / TICKS_PER_YEAR);
-const lf = (level: number) => (level <= 1 ? RELIGION.level1 : level === 2 ? RELIGION.level2 : RELIGION.level3);
+export const lf = (level: number) => (level <= 1 ? RELIGION.level1 : level === 2 ? RELIGION.level2 : RELIGION.level3);
 /**
  * Whether religion `r` has a god (Requirement Religion 9): only then are its chronicle entries (founding, schism,
  * a daughter's fade or win, merge, death, a ruler adopting it) important. Step 1: only the player's, religion 0;
@@ -595,6 +620,7 @@ export function faithStep(sim: Simulation, i: number, civId: number, cell: numbe
   else if (!(isDaughter(st, r) && y - st.founded[r] < RELIGION.daughterGrace)) f -= RELIGION.fading;
   // The god's layer: Prophet's Light on the player's religion, Doubt on all (Omen Readers feel it half).
   if (r === 0) f += sim.gacha.godLight[civId];
+  else if (STEP2.c) f += proto(sim).rivalLight[civId * MAXR + r];
   f -= sim.gacha.godDoubt[civId] * (st.rOmen[r] > 0 ? 0.5 : 1);
   if (major >= 0 && major !== r) f -= st.rSup[major];
   if (f < RELIGION.lose) {
@@ -751,7 +777,7 @@ export function hasTrait(st: Religions, r: number, t: number): number {
 export function excluded(st: Religions, r: number, t: number): boolean {
   for (let k = 0; k < SLOTS; k++) {
     const o = st.traitId[r * SLOTS + k];
-    if (o === t || (o !== 0 && excludes[o * 25 + t])) return true;
+    if (o === t || (o !== 0 && excludes[o * TS + t])) return true;
   }
   return false;
 }
@@ -759,7 +785,8 @@ export function excluded(st: Religions, r: number, t: number): boolean {
 /** Natural trait slots of religion `r` by its age. */
 export function slotsOf(sim: Simulation, r: number): number {
   const st = sim.religion;
-  return Math.min(RELIGION.slotsMax, RELIGION.slotsBase + Math.floor((year(sim) - st.founded[r]) / RELIGION.slotYears));
+  const natural = STEP2.a ? (r === 0 ? STEP2.slotsMax0 : STEP2.slotsMax) : RELIGION.slotsMax;
+  return Math.min(natural, RELIGION.slotsBase + Math.floor((year(sim) - st.founded[r]) / RELIGION.slotYears));
 }
 
 function addTrait(sim: Simulation, r: number, t: number, level: number, god = false): boolean {
@@ -778,10 +805,13 @@ function addTrait(sim: Simulation, r: number, t: number, level: number, god = fa
   return false;
 }
 
-function removeTrait(sim: Simulation, r: number, k: number): void {
+function removeTrait(sim: Simulation, r: number, k: number, decay = false): void {
   const st = sim.religion;
   const i = r * SLOTS + k;
   st.stats.traitLose[st.traitId[i]]++;
+  const lifeStats = proto(sim).stats;
+  lifeStats.life.push(year(sim) - st.traitBorn[i]);
+  if (decay) lifeStats.lifeDecay.push(year(sim) - st.traitBorn[i]);
   st.traitId[i] = 0;
   st.traitLvl[i] = 0;
   st.traitProg[i] = 0;
@@ -792,10 +822,10 @@ function removeTrait(sim: Simulation, r: number, k: number): void {
 function pickTrait(sim: Simulation, r: number, kindMask: number, forbidA: number, forbidB: number, rng: Rng): number {
   const st = sim.religion;
   let n = 0;
-  for (let t = 1; t <= TRAIT_COUNT; t++) if ((kindMask === -1 || SRC_MASK[t] & kindMask) && t !== forbidA && t !== forbidB && !excluded(st, r, t)) n++;
+  for (let t = 1; t <= poolN(); t++) if ((kindMask === -1 || SRC_MASK[t] & kindMask) && t !== forbidA && t !== forbidB && !excluded(st, r, t)) n++;
   if (n === 0) return 0;
   let k = Math.floor(rng() * n);
-  for (let t = 1; t <= TRAIT_COUNT; t++) {
+  for (let t = 1; t <= poolN(); t++) {
     if ((kindMask === -1 || SRC_MASK[t] & kindMask) && t !== forbidA && t !== forbidB && !excluded(st, r, t)) {
       if (k === 0) return t;
       k--;
@@ -823,7 +853,7 @@ function topKind(h: Uint8Array, base: number, usable: number): number {
 /** Kinds (bit mask) that feed a trait religion `r` can still take. */
 function feedable(st: Religions, r: number, forbidA: number, forbidB: number): number {
   let mask = 0;
-  for (let t = 1; t <= TRAIT_COUNT; t++) if (t !== forbidA && t !== forbidB && !excluded(st, r, t)) mask |= SRC_MASK[t];
+  for (let t = 1; t <= poolN(); t++) if (t !== forbidA && t !== forbidB && !excluded(st, r, t)) mask |= SRC_MASK[t];
   return mask;
 }
 
@@ -905,10 +935,10 @@ function found(sim: Simulation, r: number, civ: number, parent: number): void {
   let first = 0;
   if (st.rng() < RELIGION.firstFromAttr && sim.leaders.has[civ]) {
     let n = 0;
-    for (let t = 1; t <= TRAIT_COUNT; t++) if (t !== forbidA && t !== forbidB && TRAITS[t].attrs.some(hasAttr)) n++;
+    for (let t = 1; t <= poolN(); t++) if (t !== forbidA && t !== forbidB && TRAITS[t].attrs.some(hasAttr)) n++;
     if (n > 0) {
       let k = Math.floor(st.rng() * n);
-      for (let t = 1; t <= TRAIT_COUNT && !first; t++) {
+      for (let t = 1; t <= poolN() && !first; t++) {
         if (t === forbidA || t === forbidB || !TRAITS[t].attrs.some(hasAttr)) continue;
         if (k === 0) first = t;
         k--;
@@ -919,9 +949,9 @@ function found(sim: Simulation, r: number, civ: number, parent: number): void {
     const themes = CULTURE_THEMES[strongestCulture(sim, civ)] ?? [1];
     const theme = themes[Math.floor(st.rng() * themes.length)];
     let n = 0;
-    for (let t = 1; t <= TRAIT_COUNT; t++) if (TRAITS[t].theme === theme && t !== forbidA && t !== forbidB) n++;
+    for (let t = 1; t <= poolN(); t++) if (TRAITS[t].theme === theme && t !== forbidA && t !== forbidB) n++;
     let k = Math.floor(st.rng() * n);
-    for (let t = 1; t <= TRAIT_COUNT && !first; t++) {
+    for (let t = 1; t <= poolN() && !first; t++) {
       if (TRAITS[t].theme !== theme || t === forbidA || t === forbidB) continue;
       if (k === 0) first = t;
       k--;
@@ -967,6 +997,7 @@ function computeRLevers(sim: Simulation): void {
       else if (d.merge) st.rMerge[r] *= Math.pow(d.merge, f);
       if (d.schism) st.rSchism[r] *= Math.pow(d.schism, f);
       if (t === Trait.OmenReaders) st.rOmen[r] = f;
+      else if (t === 34 && st.rOmen[r] === 0) st.rOmen[r] = 1;
     }
     if (isYoung(sim, st, r)) st.rHold[r] *= RELIGION.youngHold;
   }
@@ -1003,6 +1034,10 @@ function computeCivLevers(sim: Simulation): void {
     const o = c * LEVERS;
     for (let k = 0; k < LEVERS; k++) st.lev[o + k] = LEVER_KIND[k] ? Math.exp(logs[k]) : adds[k];
     st.creed[c] = Math.max(-RELIGION.creedCap, Math.min(RELIGION.creedCap, creed));
+    const ps = proto(sim).stats;
+    ps.creedYears++;
+    if (Math.abs(creed) > RELIGION.creedCap) ps.creedClamp++;
+    if (Math.abs(creed) > ps.creedMax) ps.creedMax = Math.abs(creed);
     combineLevers(sim, c);
   }
 }
@@ -1303,6 +1338,12 @@ export function faithCell(sim: Simulation, r: number, first: number): number {
   return best;
 }
 
+/** Level factor of Omen Readers in religion `r` (0 = it hasn't them). */
+function omenLevel(st: Religions, r: number): number {
+  const k = hasTrait(st, r, Trait.OmenReaders);
+  return k >= 0 ? lf(st.traitLvl[r * SLOTS + k]) : 0;
+}
+
 /** A disaster on hex `cell` (the god's fire, drought, flood or another intervention on the land): an event of its people; Omen Readers gain faith. */
 export function faithDisaster(sim: Simulation, cell: number): void {
   const st = sim.religion;
@@ -1314,13 +1355,13 @@ export function faithDisaster(sim: Simulation, cell: number): void {
   }
   if (sim.cellPop[cell] === 0) return;
   let omen = false;
-  for (let r = 0; r < MAXR; r++) if (st.rOmen[r] > 0) omen = true;
+  for (let r = 0; r < MAXR; r++) if (st.alive[r] && omenLevel(st, r) > 0) omen = true;
   if (!omen) return;
   const pop = sim.pop;
   for (let i = 0; i < pop.end; i++) {
     if (!pop.alive[i] || pop.cell[i] !== cell) continue;
     const r = pop.religion[i];
-    if (r !== NO_RELIGION && st.rOmen[r] > 0) pop.faith[i] = Math.min(1, pop.faith[i] + RELIGION.omen * st.rOmen[r]);
+    if (r !== NO_RELIGION && st.rOmen[r] > 0 && omenLevel(st, r) > 0) pop.faith[i] = Math.min(1, pop.faith[i] + RELIGION.omen * omenLevel(st, r));
   }
 }
 
@@ -1406,9 +1447,16 @@ function growTraits(sim: Simulation): void {
           s.levelDown++;
         } else {
           traitChronicle(sim, r, `The ${st.name[r]} loses ${d.name}.`);
-          removeTrait(sim, r, k);
+          removeTrait(sim, r, k, true);
         }
       }
+    }
+    const age = y - st.founded[r];
+    if (age === 50 || age === 100 || age === 200 || age === 300) {
+      const ps = proto(sim).stats;
+      const ai = age === 50 ? 0 : age === 100 ? 1 : age === 200 ? 2 : 3;
+      ps.ageAll[ai].push(traitCount(st, r));
+      if (r === 0) ps.age0[ai].push(traitCount(st, r));
     }
     // A new trait every newEvery years.
     if (y - st.newClock[r] < RELIGION.newEvery) continue;
@@ -1451,6 +1499,7 @@ function die(sim: Simulation, r: number): void {
   const st = sim.religion;
   setReligion(sim, r, NO_RELIGION);
   st.alive[r] = 0;
+  if (STEP2.c) proto(sim).cause[r] = 2;
   st.stats.died++;
   st.stats.lifeSum += year(sim) - st.founded[r];
   const daughter = isDaughter(st, r);
@@ -1676,7 +1725,7 @@ function seedHeresy(sim: Simulation, r: number, slot: number, cell: number): num
 /** Merges religion `lose` into `keep` (6.2): its believers change over, `keep` takes one of its traits (level 1, room permitting). */
 function mergeInto(sim: Simulation, keep: number, lose: number, rng: Rng): void {
   const st = sim.religion;
-  if (traitCount(st, keep) < SLOTS) {
+  if (traitCount(st, keep) < (STEP2.a ? slotsOf(sim, keep) : 7)) {
     let n = 0;
     for (let k = 0; k < SLOTS; k++) {
       const t = st.traitId[lose * SLOTS + k];
@@ -1699,6 +1748,7 @@ function mergeInto(sim: Simulation, keep: number, lose: number, rng: Rng): void 
   if (ss >= 0) st.traitProg[keep * SLOTS + ss] += RELIGION.gain;
   setReligion(sim, lose, keep);
   st.alive[lose] = 0;
+  if (STEP2.c) proto(sim).cause[lose] = 1;
   st.stats.merged++;
   if (isDaughter(st, lose)) st.stats.dMerged++;
   st.stats.lifeSum += year(sim) - st.founded[lose];
@@ -2085,9 +2135,11 @@ export const religionAlive = (sim: Simulation, r: number) => r >= 0 && r < MAXR 
 /** Traits Blessed Doctrine could give religion `r` (none it has, none excluded). */
 export function blessable(sim: Simulation, r: number): number {
   const st = sim.religion;
-  if (!religionAlive(sim, r) || traitCount(st, r) >= SLOTS) return 0;
+  if (!religionAlive(sim, r) || traitCount(st, r) >= hardSlots()) return 0;
   let n = 0;
-  for (let t = 1; t <= TRAIT_COUNT; t++) if (!excluded(st, r, t)) n++;
+  for (let t = 1; t <= poolN(); t++) if (!excluded(st, r, t)) n++;
+  // A: with every possible trait present, the doctrine raises one by a level (unless all stand on level 3).
+  if (n === 0 && STEP2.a) for (let k = 0; k < SLOTS; k++) if (st.traitId[r * SLOTS + k] !== 0 && st.traitLvl[r * SLOTS + k] < 3) n++;
   return n;
 }
 
@@ -2097,6 +2149,23 @@ export function blessDoctrine(sim: Simulation, r: number, rng: Rng): number {
   if (t && addTrait(sim, r, t, 2, true)) {
     traitChronicle(sim, r, `The ${sim.religion.name[r]} gains ${TRAITS[t].name} by the god.`);
     refreshReligions(sim);
+  } else if (!t && STEP2.a) {
+    const st = sim.religion;
+    let n = 0;
+    for (let k = 0; k < SLOTS; k++) if (st.traitId[r * SLOTS + k] !== 0 && st.traitLvl[r * SLOTS + k] < 3) n++;
+    if (n === 0) return 0;
+    let pick = Math.floor(rng() * n);
+    for (let k = 0; k < SLOTS; k++) {
+      const i = r * SLOTS + k;
+      if (st.traitId[i] === 0 || st.traitLvl[i] >= 3) continue;
+      if (pick-- === 0) {
+        st.traitLvl[i]++;
+        st.traitProg[i] = 40;
+        traitChronicle(sim, r, `The ${st.name[r]} deepens ${TRAITS[st.traitId[i]].name} by the god.`);
+        refreshReligions(sim);
+        return st.traitId[i];
+      }
+    }
   }
   return t;
 }

@@ -132,6 +132,11 @@ const LEVER_TEXT: Record<number, [label: string, unit: Unit]> = {
   [L.tradeFirst]: ['Settlements build trade buildings first', 'flag'],
   [L.capitalFirst]: ['The government builds up the capital first', 'flag'],
   [L.inherit]: ['Chance a successor inherits a trait', 'points'],
+  [L.coastDef]: ['Defense bonus on its own coast', 'points'],
+  [L.disasterMul]: ['Damage of disasters', 'factor'],
+  [L.strengthForeign]: ['Soldiers\' strength on foreign land', 'factor'],
+  [L.succLoyalty]: ['Loyalty at a change of ruler', 'number'],
+  [L.saleValue]: ['Money for goods sold abroad', 'factor'],
 };
 
 /** One effect as text; `k` scales the deviation (1 = full, 0.5 = a reached goal). */
