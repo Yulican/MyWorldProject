@@ -1,6 +1,6 @@
 # Requirement: Religion
 
-Stand: **(Chronik-Regel 9 angepasst) simuliert, freigegeben zur Umsetzung (Schritt 1)**; **Erweiterung „38 Eigenschaften, mehr Plätze, Stapeln der Fähigkeiten“ (Abschnitte 4.1–4.3, 8, 10–12): Regeln entschieden, Zahlen Startwerte, Simulation ausstehend** (24 Welten, Kandidat „ab“). Alle Zahlen dieses Dokuments für Schritt 1 (Abschnitte 2–11) sind der eingefrorene Satz „ab“ (Ergebnisse: Abschnitt 16); Feinschliff nur noch in der Umsetzung mit `sim-analyst`. Abschnitt 8 (Gacha-Fähigkeiten 26–30) und Schritt 2 (Abschnitt 12, Rivalen-Götter: Regeln vom Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend) bleiben Entwurf mit vorläufigen Zahlen; mit „Offen:“ markierte Punkte sind noch nicht entschieden. Grundregeln vom Nutzer entschieden: Religion als eigenes Objekt (höchstens 16, eine je Einwohner), Eigenschaften-Pool nach dem Muster der Anführer-Attribute, Ausbreitung, Spaltung und Verschmelzung auch für die Religion des Spielers, Tod, Spaltung beginnt in EINER Siedlung (6.1), Heresy über die Loyalität (Mandat, `Requirement Mandat.md`), Glaube im Vertrauen (6a), Heiliger Krieg (6b), Rivalen-Götter als Schritt 2. Ablauf: Design → Simulation (`sim-analyst`) → Umsetzung. Spieltexte sind Englisch („Faith“, „Faiths“, „Religion“, Namen der Eigenschaften).
+Stand: **simuliert, freigegeben zur Umsetzung (Schritt 2)** (Ergebnisse: Abschnitt 17); zuvor: (Chronik-Regel 9 angepasst) simuliert, freigegeben zur Umsetzung (Schritt 1); **Erweiterung „38 Eigenschaften, mehr Plätze, Stapeln der Fähigkeiten“ (Abschnitte 4.1–4.3, 8, 10–12): in Schritt 2 simuliert und freigegeben, Zahlen siehe 17** (24 Welten, Kandidat „ab“). Alle Zahlen dieses Dokuments für Schritt 1 (Abschnitte 2–11) sind der eingefrorene Satz „ab“ (Ergebnisse: Abschnitt 16); Feinschliff nur noch in der Umsetzung mit `sim-analyst`. Abschnitt 8 (Gacha-Fähigkeiten 26–30) und Schritt 2 (Abschnitt 12, Rivalen-Götter: Regeln vom Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend) bleiben Entwurf mit vorläufigen Zahlen; mit „Offen:“ markierte Punkte sind noch nicht entschieden. Grundregeln vom Nutzer entschieden: Religion als eigenes Objekt (höchstens 16, eine je Einwohner), Eigenschaften-Pool nach dem Muster der Anführer-Attribute, Ausbreitung, Spaltung und Verschmelzung auch für die Religion des Spielers, Tod, Spaltung beginnt in EINER Siedlung (6.1), Heresy über die Loyalität (Mandat, `Requirement Mandat.md`), Glaube im Vertrauen (6a), Heiliger Krieg (6b), Rivalen-Götter als Schritt 2. Ablauf: Design → Simulation (`sim-analyst`) → Umsetzung. Spieltexte sind Englisch („Faith“, „Faiths“, „Religion“, Namen der Eigenschaften).
 
 **Erweiterung (Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend):** (1) Pool **38 statt 24 Eigenschaften** in 10 Themen (neu: 25–32 je eine pro bisherigem Thema, Themen „Lore“ und „Guilds & Craft“ mit 33–38; 4.2, 4.3: 21 Ausschlusspaare). (2) Plätze: natürlich bis **7** (Religion 0 bis **9**), durch Fähigkeiten **ohne Maximum** (4.1). (3) Fähigkeiten **stapeln** (`Requirement Gacha.md` §7.1a), „Ersetzen statt Stapeln“ entfällt (8, 12.2). Die Abschnitte 14–16 beschreiben den eingefrorenen Satz „ab“ (24 Eigenschaften) und gelten für die Erweiterung als Ausgangsstand; die Zahlen des Satzes „ab“ bleiben, bis `sim-analyst` die Erweiterung gemessen hat.
 
@@ -128,7 +128,7 @@ Anmerkung: Die Wirkungen sind absichtlich **groß genug, um im Panel und im Verh
 - Fortschritt ≥ 100: **Stufe +1** (höchstens 3), Fortschritt 40. Fortschritt < 0: **Stufe −1**, Fortschritt 60; auf Stufe 1 fällt die Eigenschaft **weg** (der Platz wird frei).
 
 **Neue Eigenschaften (alle 10 Jahre je Religion, eigene Uhr):**
-- Ist ein Platz frei (Plätze nach Alter, 4.1): Ziehung zu **60 % aus Erlebtem** der letzten 10 Jahre (Ereignisart mit den meisten Ereignissen, Gleichstand: die jüngste; Eigenschaft gleichverteilt aus deren Liste), zu 40 % Zufall unter allen. Ausschlüsse und vorhandene nie. Neue Eigenschaften starten auf Stufe 1, **Fortschritt 60** (vorher 0: ein einziges stilles Jahr löschte sie sofort).
+- Ist ein Platz frei (Plätze nach Alter, 4.1): Ziehung zu **60 % aus Erlebtem** der letzten 10 Jahre (Ereignisart mit den meisten Ereignissen, Gleichstand: die jüngste; Eigenschaft gleichverteilt aus deren Liste), zu 40 % Zufall unter allen. Ausschlüsse und vorhandene nie. Neue Eigenschaften starten auf Stufe 1, **Fortschritt 50** (Schritt 2; Schritt 1: 60; vorher 0: ein einziges stilles Jahr löschte sie sofort).
 - Ist kein Platz frei: Hat eine Ereignisart **≥ 10 Ereignisse in 10 Jahren** und die Religion kein Thema dazu, ersetzt die neue Eigenschaft mit **50 %** die schwächste der Stufe 1 (mit dem geringsten Fortschritt). Sonst nichts.
 - **Mehrere Völker:** Ein Ereignis wird jeder Religion mit ≥ 25 % Anteil im betroffenen Volk gutgeschrieben, so dass Religionen **verschiedene Geschichten** haben (eine Religion im Kriegsvolk wird kriegerisch, dieselbe im Handelsvolk handelsfreundlich). Das erzeugt auch Spannung für die Spaltung (6.1).
 - **Chronik:** „… gains <Eigenschaft>“, „… loses <Eigenschaft>“ stille Einträge (kein Dialog), ein Eingriff des Gottes mit „by the god“.
@@ -299,13 +299,13 @@ Neue Kategorie **Faiths** (Ziel: eine Religion; Wahl in der Liste „Faiths“ o
   2. **Eigenschaftsverteilung**: wie viele je Religion, Stufen, Verteilung der 38 (keine fehlende, keine dominante; die 14 neuen im Vergleich zu den 24 alten), Abschluss der Ereigniswege.
   3. **Wirkung auf Völker**: Kriege, Bündnisse, Handel, Siedlungswachstum, Rebellionen gegen den Stand ohne Eigenschaften (Warmonger-/Pacifist-artige Völker sichtbar verschieden; Deckel wirken); Zufriedenheit „Creed“ (Spanne ±8 erreicht?).
   4. **Spaltung und Verschmelzung**: Häufigkeit, Anteil der Religion 0 (Spaltung der Spielerreligion in ≤ 30 % der Welten bis Jahr 300 und Spielende-Risiko; Anspannung als Warnung brauchbar); **Heresy** (jetzt Loyalitätsteil, Mandat): 10–30 % der Spaltungen enden in einer Rebellion (Unabhängigkeit oder Autonomie, 6.4); **Faith-Vertrauen (6a):** Verteilung des Teilwerts, Bündnisse und Pakte nach gleichem/fremdem Glauben, Doppelung mit den Vertrauens-Eigenschaften.
-  5. **Parameter** (Startwerte siehe Abschnitte 3–7): Volksglaube-Schwellen (30 % / 5 Jahre / 5 %), Fortschrittspunkte (+10 / −0,5 / −4, neue Eigenschaft 60), Plätze (2 + Alter/20, natürlich höchstens 7, Religion 0 höchstens 9), Spaltungschance, Verschmelzungschance, Todesschwelle (0,5 % / 20 Gläubige / 2 Jahre / Schonfrist 5), Druck und Bekehrung (0,1 / 0,2), `suppress` 0,03, Stufenfaktoren (0,5/1/1,5), Faith-Verlust bei Spaltung der Religion 0.
+  5. **Parameter** (Startwerte siehe Abschnitte 3–7): Volksglaube-Schwellen (30 % / 5 Jahre / 5 %), Fortschrittspunkte (+10 / −0,5 / −4, neue Eigenschaft 50), Plätze (2 + Alter/20, natürlich höchstens 7, Religion 0 höchstens 9), Spaltungschance, Verschmelzungschance, Todesschwelle (0,5 % / 20 Gläubige / 2 Jahre / Schonfrist 5), Druck und Bekehrung (0,1 / 0,2), `suppress` 0,03, Stufenfaktoren (0,5/1/1,5), Faith-Verlust bei Spaltung der Religion 0.
   6. Gacha: Verteilung der Ziehungen mit 31 Fähigkeiten, Wirkung der 5 neuen (Eingriffe auf Eigenschaften, Spaltung, Verschmelzung).
   7. **Stapeln** (Gacha §7.1a): Verteilung der Stapelhöhen bei Spieler und Rivalen, Ausreißer (Teilwert „Divine“ ±15 erreicht? Hebel an natürlichen Grenzen?), Wirkung von Rivalen-Stapeln auf Völker des Spielers; Eigenschaften über 7 Plätze hinaus (Blessed Doctrine in Serie): Größe der Hebelwirkung, Deckel 4.4 wirken?
 
 ## 12. Schritt 2: Rivalen-Götter
 
-Stand: Entwurf, Regeln vom Nutzer entschieden; **alle Zahlen sind Startwerte, Simulation ausstehend** (`sim-analyst`). Schritt 2 setzt Schritt 1 voraus (Religionen mit Eigenschaften laufen). Rivalen werden **wie der Spieler** behandelt, ohne Sonderregel gegen den Spieler. Der Pool hat **31 Fähigkeiten** (25 + 5 Religions-Fähigkeiten, Abschnitt 8, + Decree of Grace, `Requirement Mandat.md`).
+Stand: **simuliert, freigegeben zur Umsetzung (Schritt 2)**; die Zahlen dieses Abschnitts sind final (Ergebnisse: Abschnitt 17). Schritt 2 setzt Schritt 1 voraus (Religionen mit Eigenschaften laufen). Rivalen werden **wie der Spieler** behandelt, ohne Sonderregel gegen den Spieler. Der Pool hat **31 Fähigkeiten** (25 + 5 Religions-Fähigkeiten, Abschnitt 8, + Decree of Grace, `Requirement Mandat.md`).
 
 ### 12.1 Erwachen
 
@@ -340,7 +340,7 @@ Das Verhalten folgt **aus den Eigenschaften** der Religion des Gottes, wie beim 
 | Lore | Prophet's Light, Honed Mind | eigene Völker und Anführer |
 | Guilds & Craft | Golden Harvest, Rich Vein | eigene Völker, Handelsvölker; Land mit Sondervorkommen |
 
-Die genaue Tabelle (je Eigenschaft × Fähigkeit) legt die Umsetzung an **einer Stelle** ab (`GOD_WEIGHTS` je Thema, **10 Themen** mit Lore und Guilds & Craft); die Zahlen sind **Startwerte, Simulation ausstehend**. Unzulässige Kombinationen (Zielprüfer) werden übersprungen; findet der Gott kein Ziel, behält er die Ladung.
+Die genaue Tabelle (je Eigenschaft × Fähigkeit) legt die Umsetzung an **einer Stelle** ab (`GOD_WEIGHTS` je Thema, **10 Themen** mit Lore und Guilds & Craft); die Zahlen sind in Schritt 2 simuliert und freigegeben (17). Unzulässige Kombinationen (Zielprüfer) werden übersprungen; findet der Gott kein Ziel, behält er die Ladung.
 
 ### 12.4 Anzeige und Chronik
 
@@ -351,7 +351,7 @@ Die genaue Tabelle (je Eigenschaft × Fähigkeit) legt die Umsetzung an **einer 
 
 - **Speichern:** Zustand je Gott (Religion, Faith, `pulls`, `charges`, Jahreszähler des Erwachens je Religion, RNG „gods“) gehört in den Spielstand; `SAVE_VERSION` wird mit Schritt 2 erhöht (`Requirement Speichern und Laden.md`).
 - **Simulation (`sim-analyst`):** Häufigkeit des Erwachens, Zahl der Rivalen im Lauf der Zeit, Einsätze je Gott und Jahr, Wirkung auf Völker des Spielers, Spielende durch Rivalen (Doubt, Restless Spirits in Serie: bewusst **ohne** Deckel, nur messen), Verhältnis der Einsätze zu den Eigenschaften, Einfluss auf Kriege über die Ziele. Parameter: `AWAKE_BELIEVERS`, `AWAKE_YEARS`, `MAX_RIVALS`, `GOD_WEIGHTS`, Einsatzrate (1 je Jahr).
-- **Offen:** keine; die Zahlen werden in der Simulation geprüft.
+- **Offen:** keine; Zahlen simuliert und freigegeben (17).
 
 ## 13. Zukunft (nicht in Schritt 1 und 2)
 
@@ -387,10 +387,10 @@ Ebenfalls entschieden (Nutzer, jüngste Runde): Verwandte Religionen sind je nac
 
 Ebenfalls entschieden (Nutzer, Erweiterungsrunde): Pool 38 (14 neue Eigenschaften, 11 neue Ausschlusspaare), Plätze natürlich bis 7 (Religion 0 bis 9), über Fähigkeiten ohne Maximum; Stapeln der Fähigkeiten ohne Obergrenze mit Faktor 1 + 0,5·log2(k) (Gacha §7.1a); Rivalen-Götter wählen Feinde ohne Krieg nach dem niedrigsten Faith-Vertrauen (12.3).
 
-Offen (Erweiterung, mit Empfehlung): **(a)** „Religion 0 höchstens 9“ wurde als natürliche Grenze (Alter 140) ausgelegt; Empfehlung: so. **(b)** Die Werte der Eigenschaften 25–38 (vom Nutzer bestätigte Tabelle) sind Startwerte und werden in der Simulation geprüft; die Erlebnisse nutzen nur bestehende Ereignisarten. **(c) Neue Hebel nötig** (Umsetzung, `LEVERS`/R-Hebel): Verteidigung an Küsten (Tide Priests), Katastrophenschaden (Tide Priests), Stärke nur in fremdem Land (Crusader Banners), Heresy-Gewicht ×0,8 (Law of the Land: Faktor auf das Gewicht 45, 6.4), Loyalität +1 bei Herrscherwechsel (Hall of Elders), Pakt-Chance (Interfaith Councils), Doubt-Halbierung (Oracle's Counsel; Omen Readers hat sie schon), Handelswert +3 % (Guild Blessing).
+Offen (Erweiterung, mit Empfehlung): **(a)** „Religion 0 höchstens 9“ wurde als natürliche Grenze (Alter 140) ausgelegt; Empfehlung: so. **(b)** Die Werte der Eigenschaften 25–38 (vom Nutzer bestätigte Tabelle) sind Startwerte und werden in der Simulation geprüft; die Erlebnisse nutzen nur bestehende Ereignisarten. **(c) Neue Hebel (im Prototyp umgesetzt, Werte siehe 17.3; entschieden):** Verteidigung an Küsten (Tide Priests), Katastrophenschaden (Tide Priests), Stärke nur in fremdem Land (Crusader Banners), Heresy-Gewicht ×0,8 (Law of the Land: Faktor auf das Gewicht 45, 6.4), Loyalität +1 bei Herrscherwechsel (Hall of Elders), Pakt-Chance (Interfaith Councils), Doubt-Halbierung (Oracle's Counsel; Omen Readers hat sie schon), Handelswert +3 % (Guild Blessing).
 
 Offen (nach der Umsetzung, mit Empfehlung):
-1. **Nachjustieren: Kriege (etwa 2×) und Zerfall einzelner Welten in 40–70 Völker** nach der Umsetzung nachjustieren (z. B. Obergrenze für Rebellen-/Vasallenvölker, längerer Waffenstillstand nach Unabhängigkeit). Empfehlung: erst messen (`sim-analyst`, 24 Welten), dann dem Nutzer Vorschläge mit Zahlen vorlegen; nicht vorab ändern.
+1. **Kriege (etwa 2×) und Zerfall in 40–70 Völker: gewollt (Nutzer, Schritt 2).** Der Nutzer will viele Rebellionen; große Völker, die in Unruhen zerfallen und von außen langsam aufgefressen werden, sind beabsichtigt. **Verworfen:** Verlängerung des Waffenstillstands nach Unabhängigkeit (T2) und Obergrenze für Völker (T3). Keine Nachjustierung.
 2. **Beitrittsschwellen 6.4a** (Mehrheit > 50 %, Vertrauen ≥ 40) und **Heiliger Krieg 6b** (1,5×, 30 %, −0,3 / +0,15 über 10 Jahre, Abklingzeit 30 Jahre, +10): Startwerte im Satz „ab“, in der Umsetzung nachprüfen; „Befreiung von Glaubensgenossen“ ist Zukunft.
 3. **Eigenschafts-Tabelle 4.2:** ~~Ob die Halbierung und `tradeScale` bei Ancestral Wisdom zusammen wirken~~ geprüft (Umsetzung wie der simulierte Prototyp): gespeichert sind die Werte vor der Halbierung (×0,9), die Hebelschicht skaliert die Abweichung mit 0,5 (Halbierung) und 0,5 (`tradeScale`), also Baukosten und Bauzeit ×0,9^0,25 ≈ ×0,974 bei Stufe 2 und voller Anhängerschaft.
 
@@ -398,7 +398,7 @@ Offen (nach der Umsetzung, mit Empfehlung):
 
 Der Nutzer hat den simulierten Kandidatensatz „ab“ zur Umsetzung freigegeben. Zusammenfassung der **Änderungen gegenüber dem Entwurf** (alle sind in den Abschnitten 3–7, 6a, 6b eingearbeitet):
 
-- **Eigenschaften:** neue Eigenschaften Fortschritt **60** (statt 0); Abbau **−0,5** je ruhigem Jahr (statt −2); Gegenereignis **−4** (statt −8); Regel „Religion älter als 40 Jahre zählt als Ereignis“ entfernt; Wirkungen von Divine Mandate, Alms and Mercy, Sacred Tithe, Ancestral Wisdom **halbiert**; Handels- und Baueffekte **×0,5** (`tradeScale`); Holy War wächst auch durch Fremdglaube-Nachbarn; Missionary Zeal darf Heilige Kriege erklären.
+- **Eigenschaften:** neue Eigenschaften Fortschritt **60** (statt 0; in Schritt 2 auf **50** gesenkt, siehe 17); Abbau **−0,5** je ruhigem Jahr (statt −2); Gegenereignis **−4** (statt −8); Regel „Religion älter als 40 Jahre zählt als Ereignis“ entfernt; Wirkungen von Divine Mandate, Alms and Mercy, Sacred Tithe, Ancestral Wisdom **halbiert**; Handels- und Baueffekte **×0,5** (`tradeScale`); Holy War wächst auch durch Fremdglaube-Nachbarn; Missionary Zeal darf Heilige Kriege erklären.
 - **Tod:** < **0,5 %** der Einwohner der Welt (statt 1 %) oder < 20 Gläubige, 2 Jahre in Folge.
 - **Spaltung:** Start in einer Siedlung (Saat 50 % der Gläubigen der Mutter in ihr und den Nachbarfeldern, mindestens 40 Gläubige der Mutter, nie die Hauptstadt, Gewichte wie 6.1); Ansteckung nur Zufluss, κ 0,10, Umkreis 8 Hexfelder, Quellen ≥ 10 %, gedämpft mit `min(1; Quellen / 2)`, Anteile < 5 % verlöschen; junge Töchter: 15 Schonjahre ohne Verblassen, `hold` ×2; höchstens 2 junge Töchter je Mutter; eine Religion braucht 2 Völker mit je ≥ 20 Gläubigen, bevor sie sich spalten kann.
 - **Vertrauen „Faith“:** gleicher Glaube **+4** (statt +8), fremd −8, verwandt je nach Eigenschaften (`kin`); pauschale Vertrauensboni von Open Gates (+6), Peacemakers (+5), Syncretic Spirit (+3) **entfernt**.
@@ -407,3 +407,49 @@ Der Nutzer hat den simulierten Kandidatensatz „ab“ zur Umsetzung freigegeben
 - **Verworfen/entfernt:** ×0,1-Stärkeregel; die probeweisen Prototypen „stehende Miliz“, Training und Unruhe-Ansteckung; Heresy-Block-Regel; Zwangsbekehrung.
 
 **Simulationsergebnis (24 Welten, Jahr 500, Satz „ab“ im Prototyp; Vergleichswerte „gegenüber“ stammen aus dem Vergleichslauf: das Spiel ohne Religionen und Mandat (Stand vor der Umsetzung, mit Stärkeprüfung der Rebellion) auf denselben 24 Seeds):** Spaltungen führen zu einer Rebellion in **9 %** der Fälle (95-%-Spanne 4–15 %, Ziel 10–30 % knapp verfehlt, vom Nutzer so freigegeben); Bevölkerung **+6 %**; lebende Völker **24 gegenüber 14,6**; Bündnisse **37 gegenüber 18**; Kriege **21 gegenüber 9,4**; **0 Spielenden (Game Overs) in 24 Welten**. Alle Zahlen sind damit Startwerte, die in der Umsetzung nachgeprüft werden (Benchmark, `tools/religionStats.ts`).
+
+## 17. Schritt 2 simuliert und freigegeben
+
+Der Nutzer hat Schritt 2 (38 Eigenschaften, mehr Plätze, Stapeln, Interfaith Councils, Rivalen-Götter) nach der Simulation **freigegeben**. Alle Startwerte von Schritt 2 sind **final**.
+
+### 17.1 Entschieden (final)
+
+- **Plätze:** +1 je 20 Jahre, natürlich höchstens 7, Religion 0 höchstens 9, über Fähigkeiten kein Maximum. **Pool:** 38 Eigenschaften, 21 Ausschlusspaare.
+- **Interfaith Councils:** `kin` +3 bei Verwandten, ×0,7 bei Fremden (`xeno`).
+- **Stapeln:** f(k) = 1 + 0,5·log2(k), ohne Maximum, die Dauer beginnt bei jedem Einsatz neu.
+- **Rivalen-Götter:** 150 Gläubige / 15 Jahre / höchstens 3, 1 Einsatz je Jahr, `GOD_WEIGHTS` und Ziele nach 12.3.
+- **Neue Eigenschaften:** Startfortschritt (`newProgress`) **60 → 50** (Lebensdauer einer Eigenschaft im Median rund 101 Jahre).
+- **Creed-Deckel ±8** bleibt. **Kein Schutz** für das letzte Volk des Spielers. Startwerte der Rivalen-Götter bleiben.
+- **Zerfall:** gewollt (siehe 15, Punkt 1): kein verlängerter Waffenstillstand, keine Obergrenze für Völker.
+
+### 17.2 Ergebnisse (24 Welten, Jahr 500, Schritt 1 gegenüber Schritt 2 mit `newProgress` 50)
+
+| Messwert | Schritt 1 | Schritt 2 |
+|---|---|---|
+| Einwohner | 24,3 k | 27,0 k |
+| Völker (Mittel / Median) | 16,7 / 13 | 18,0 / 13,5 (Maximum 48) |
+| Kriege | 12,3 | 16,0 |
+| Bündnisse | 30,5 | 41,8 |
+| Rebellionen | 2,6 | 4,3 |
+| Spaltungen | 8,0 | 12,3 |
+| Anteil Spielerglaube (Mittel / Median) | 23,5 % / 20 % | 20,4 % / 16 % |
+| Spielenden (Game Overs) | 1 von 24 | 2 von 24 |
+
+Rivalen-Götter: im Mittel **rund 3,25 erwachen je Welt** (der erste um Jahr 130), **rund 97 Einsätze je Welt**. Stapel meist k = 1 (Maximum 5); der Deckel „Divine“ (±15) wurde **nie erreicht**. Lebensdauer einer Eigenschaft: **101 Jahre** (Median).
+
+### 17.3 Neue Hebel (8, wie im Prototyp umgesetzt)
+
+| Eigenschaft | Hebel | Wert |
+|---|---|---|
+| Tide Priests | Verteidigung an eigener Küste | +0,1 |
+| Tide Priests | Katastrophenschaden | ×0,8, nur Tote durch Feuer |
+| Crusader Banners | Stärke | ×1,05, nur in fremdem Land |
+| Law of the Land | Gewicht Heresy (Loyalität, 6.4) | ×0,8 |
+| Hall of Elders | Legitimität und Loyalität bei Herrscherwechsel | +1 |
+| Interfaith Councils | Schwellen für Pakt und offene Grenze | −5 Vertrauen |
+| Oracle's Counsel | Doubt-Wirkung | halbiert (wie Omen Readers) |
+| Guild Blessing | Handelswert | ×1,03, vom Käufer im Ausland gezahlt |
+
+### 17.4 Abhängigkeiten
+
+`Requirement Gacha.md` (§7.1a Stapeln, Rivalen-Götter), `Requirement Mandat.md` (Heresy-Gewicht, Loyalität +1, Rebellionen, Zerfall gewollt), `Requirement Krieg.md`, `Requirement Diplomatie.md` (Pakt und offene Grenze −5), `Requirement Handel.md` (Handelswert ×1,03), `Requirement Zufriedenheit.md`, `Requirement Speichern und Laden.md` (`SAVE_VERSION`).
