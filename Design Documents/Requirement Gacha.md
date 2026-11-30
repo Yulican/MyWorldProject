@@ -255,6 +255,6 @@ Entschieden (Nutzer): ~~kein Nachwachsen der Ressourcen~~ (ersetzt: Ressourcen w
 ## 13. Später (nicht in Version 1)
 
 - ~~Nachwachsen der Ressourcen~~ (jetzt Teil von 1.0, `Requirement Dynamische Biome.md`).
-- Rivalen-Götter mit eigenem Faith und eigenen Ladungen: jetzt entworfen in `Requirement Religion.md` §12 (Schritt 2: gleicher Preis, gleicher Pool inkl. der 5 Religions-Fähigkeiten, Verhalten aus den Eigenschaften der Religion).
+- Rivalen-Götter mit eigenem Faith und eigenen Ladungen: entworfen in `Requirement Religion.md` §12 (Schritt 2, Regeln entschieden, Zahlen Startwerte, Simulation ausstehend): gleicher Preis, gleicher Pool (31 Fähigkeiten: 25 + 5 Religions-Fähigkeiten + Decree of Grace), eigener Zähler `pulls` je Gott ab 0, automatische Ziehung, höchstens 1 Einsatz je Gott und Jahr, Ersetzen statt Stapeln, keine Wiederholungssperre, kein Deckel gegen ein Volk.
 - Handel mit Ladungen, Verschmelzen, Pity-System (bewusst ausgeschlossen).
 - Weitere Fähigkeiten nach Kultureffekten (Seafarers' Whisper, sobald Kultur im Spiel etwas bewirkt) und Fähigkeiten auf Kriege und Verträge.

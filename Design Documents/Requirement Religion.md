@@ -1,6 +1,6 @@
 # Requirement: Religion
 
-Stand: **(Chronik-Regel 9 angepasst) simuliert, freigegeben zur Umsetzung (Schritt 1)** (24 Welten, Kandidat „ab“). Alle Zahlen dieses Dokuments für Schritt 1 (Abschnitte 2–11) sind der eingefrorene Satz „ab“ (Ergebnisse: Abschnitt 16); Feinschliff nur noch in der Umsetzung mit `sim-analyst`. Abschnitt 8 (Gacha-Fähigkeiten 26–30) und Schritt 2 (Abschnitt 12, Rivalen-Götter) bleiben Entwurf mit vorläufigen Zahlen; mit „Offen:“ markierte Punkte sind noch nicht entschieden. Grundregeln vom Nutzer entschieden: Religion als eigenes Objekt (höchstens 16, eine je Einwohner), Eigenschaften-Pool nach dem Muster der Anführer-Attribute, Ausbreitung, Spaltung und Verschmelzung auch für die Religion des Spielers, Tod, Spaltung beginnt in EINER Siedlung (6.1), Heresy über die Loyalität (Mandat, `Requirement Mandat.md`), Glaube im Vertrauen (6a), Heiliger Krieg (6b), Rivalen-Götter als Schritt 2. Ablauf: Design → Simulation (`sim-analyst`) → Umsetzung. Spieltexte sind Englisch („Faith“, „Faiths“, „Religion“, Namen der Eigenschaften).
+Stand: **(Chronik-Regel 9 angepasst) simuliert, freigegeben zur Umsetzung (Schritt 1)** (24 Welten, Kandidat „ab“). Alle Zahlen dieses Dokuments für Schritt 1 (Abschnitte 2–11) sind der eingefrorene Satz „ab“ (Ergebnisse: Abschnitt 16); Feinschliff nur noch in der Umsetzung mit `sim-analyst`. Abschnitt 8 (Gacha-Fähigkeiten 26–30) und Schritt 2 (Abschnitt 12, Rivalen-Götter: Regeln vom Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend) bleiben Entwurf mit vorläufigen Zahlen; mit „Offen:“ markierte Punkte sind noch nicht entschieden. Grundregeln vom Nutzer entschieden: Religion als eigenes Objekt (höchstens 16, eine je Einwohner), Eigenschaften-Pool nach dem Muster der Anführer-Attribute, Ausbreitung, Spaltung und Verschmelzung auch für die Religion des Spielers, Tod, Spaltung beginnt in EINER Siedlung (6.1), Heresy über die Loyalität (Mandat, `Requirement Mandat.md`), Glaube im Vertrauen (6a), Heiliger Krieg (6b), Rivalen-Götter als Schritt 2. Ablauf: Design → Simulation (`sim-analyst`) → Umsetzung. Spieltexte sind Englisch („Faith“, „Faiths“, „Religion“, Namen der Eigenschaften).
 
 Baut auf `Game Design Gott einer Zivilisation` (Abschnitte 5, 7, 8 und 9: Glaube, Gott, Rivalen, Spielende), `Requirement Anführer.md` (Hebelsatz, Attribute als Vorbild), `Requirement Gacha.md` (Faith, Pool, Gott-Schicht, Andacht §7.7), `Requirement Zufriedenheit.md`, `Requirement Diplomatie.md`, `Requirement Krieg.md`, `Requirement Kartenmodi.md` und `Requirement Speichern und Laden.md` auf.
 
@@ -284,27 +284,31 @@ Neue Kategorie **Faiths** (Ziel: eine Religion; Wahl in der Liste „Faiths“ o
   3. **Wirkung auf Völker**: Kriege, Bündnisse, Handel, Siedlungswachstum, Rebellionen gegen den Stand ohne Eigenschaften (Warmonger-/Pacifist-artige Völker sichtbar verschieden; Deckel wirken); Zufriedenheit „Creed“ (Spanne ±8 erreicht?).
   4. **Spaltung und Verschmelzung**: Häufigkeit, Anteil der Religion 0 (Spaltung der Spielerreligion in ≤ 30 % der Welten bis Jahr 300 und Spielende-Risiko; Anspannung als Warnung brauchbar); **Heresy** (jetzt Loyalitätsteil, Mandat): 10–30 % der Spaltungen enden in einer Rebellion (Unabhängigkeit oder Autonomie, 6.4); **Faith-Vertrauen (6a):** Verteilung des Teilwerts, Bündnisse und Pakte nach gleichem/fremdem Glauben, Doppelung mit den Vertrauens-Eigenschaften.
   5. **Parameter** (Startwerte siehe Abschnitte 3–7): Volksglaube-Schwellen (30 % / 5 Jahre / 5 %), Fortschrittspunkte (+10 / −0,5 / −4, neue Eigenschaft 60), Plätze (2 + Alter/20), Spaltungschance, Verschmelzungschance, Todesschwelle (0,5 % / 20 Gläubige / 2 Jahre / Schonfrist 5), Druck und Bekehrung (0,1 / 0,2), `suppress` 0,03, Stufenfaktoren (0,5/1/1,5), Faith-Verlust bei Spaltung der Religion 0.
-  6. Gacha: Verteilung der Ziehungen mit 30 Fähigkeiten, Wirkung der 5 neuen (Eingriffe auf Eigenschaften, Spaltung, Verschmelzung).
+  6. Gacha: Verteilung der Ziehungen mit 31 Fähigkeiten, Wirkung der 5 neuen (Eingriffe auf Eigenschaften, Spaltung, Verschmelzung).
 
 ## 12. Schritt 2: Rivalen-Götter
 
-Schritt 2 setzt Schritt 1 voraus (Religionen mit Eigenschaften laufen). Entscheidungen des Nutzers: Rivalen werden **wie der Spieler** behandelt, ohne Sonderregel gegen den Spieler.
+Stand: Entwurf, Regeln vom Nutzer entschieden; **alle Zahlen sind Startwerte, Simulation ausstehend** (`sim-analyst`). Schritt 2 setzt Schritt 1 voraus (Religionen mit Eigenschaften laufen). Rivalen werden **wie der Spieler** behandelt, ohne Sonderregel gegen den Spieler. Der Pool hat **31 Fähigkeiten** (25 + 5 Religions-Fähigkeiten, Abschnitt 8, + Decree of Grace, `Requirement Mandat.md`).
 
 ### 12.1 Erwachen
 
-- Eine Religion **ohne Gott** bekommt einen **Rivalen-Gott**, wenn sie **mindestens `AWAKE_BELIEVERS` Gläubige** hat und das **`AWAKE_YEARS` Jahre in Folge**, und höchstens **`MAX_RIVALS`** Rivalen leben. **Zu simulierende Parameter (nicht entschieden):** Startwerte **150 Gläubige, 15 Jahre, höchstens 3 Rivalen**; die Simulation prüft, wie oft Götter erwachen, wie viel sie wirken und wie das Spiel dadurch kippt.
-- Religion 0 hat den Spieler als Gott, auch nach einer Spaltung bekommt die Abspaltung keinen Gott automatisch (6.3), sondern nur nach den Regeln hier.
-- **Tod:** Ein Rivale **stirbt sofort mit seiner Religion** (7); seine Ladungen sind **verloren**. Bei einer Verschmelzung stirbt der Gott der kleineren Religion ebenso. Das Spielende bleibt unverändert: keine Gläubigen des Spieler-Gottes → Ende.
+- Eine Religion **ohne Gott** bekommt einen **Rivalen-Gott**, wenn sie **mindestens `AWAKE_BELIEVERS` = 150 Gläubige** hat, das **`AWAKE_YEARS` = 15 Jahre in Folge**, und weniger als **`MAX_RIVALS` = 3** Rivalen leben (Startwerte, Simulation ausstehend). Fällt die Zahl unter die Schwelle, beginnt die Zählung neu.
+- **Mehrere Kandidaten:** Qualifizieren sich in einem Jahr mehr Religionen als Plätze frei sind, erwacht zuerst die **größte** Religion (nach Gläubigen); bei Gleichstand die **ältere**.
+- Religion 0 hat den Spieler als Gott. Eine **Abspaltung** (Schisma) bekommt **keinen** Gott von der Mutter: **der Gott bleibt bei der Mutter**; die Tochter erwacht nur nach den Regeln hier.
+- **Verschmelzung:** Der Gott der **größeren** Religion bleibt, der Gott der kleineren **stirbt** (Ladungen verloren).
+- **Tod der Religion (7):** Der Gott **stirbt sofort**, seine Ladungen sind **verloren**, der Platz (`MAX_RIVALS`) wird frei.
+- Das Spielende bleibt unverändert: keine Gläubigen des Spieler-Gottes → Ende.
 
-### 12.2 Faith und Ladungen
+### 12.2 Faith, Ladungen, Einsatz
 
-- Ein Rivale sammelt **Faith wie der Spieler** (0,001 je Gläubigem seiner Religion und Tick) und zieht Fähigkeiten zum **selben Preis** (Preis steigt je Ziehung des Gottes: `75 · n^1,8`, eigener Zähler `pulls` je Gott) aus **demselben Pool** (alle 30 Fähigkeiten, auch die neuen, Abschnitt 8). Die Ladungen liegen im Zustand des Gottes (`charges` je Gott).
-- Zähler und Faith je Gott (Gott-Index, `Requirement Gacha.md` §2 „Für spätere Rivalen-Götter wird die Zählung je Gott geführt“).
-- Ein Rivale **hält sich an dieselben Regeln** (Zielprüfer, Gott-Schicht, Dauerstapeln). Er darf auf **alle** Völker wirken, auch auf die des Spielers, **ohne Sonderregel** (Entscheidung des Nutzers); der Spieler sieht die Einsätze in der Chronik (still, „A rival god cast … on …“ bei wichtigen Folgen).
+- Ein Rivale sammelt **Faith wie der Spieler** (0,001 je Gläubigem seiner Religion und Tick) und zieht zum **selben Preis** (`75 · n^1,8`) aus **demselben Pool** (alle 31 Fähigkeiten). **Eigener Ziehungszähler `pulls` je Gott, Start 0**; Faith und `charges` je Gott (Gott-Index, `Requirement Gacha.md` §2).
+- **Ziehen:** automatisch, sobald der Gott sich die nächste Ziehung leisten kann. **Einsatz:** höchstens **1 Einsatz je Gott und Jahr**. Alles läuft **jährlich** mit dem eigenen Zufallsstrom **„gods“** (RNG, deterministisch je Seed).
+- **Dieselben Fähigkeitsregeln wie beim Spieler** (Zielprüfer, Gott-Schicht, Ersetzen statt Stapeln). **Keine Wiederholungssperre:** ein Gott darf dieselbe Fähigkeit auf dasselbe Ziel erneut einsetzen, solange sie noch wirkt (Ersetzen nach den normalen Regeln). **Kein Deckel** für schädliche Fähigkeiten gegen ein einzelnes Volk. Er darf auf **alle** Völker wirken, auch auf die des Spielers.
+- **Kriege:** Es gibt **keine Sonderregel**. Völker erklären Kriege nur nach den bestehenden Regeln; Götter beeinflussen Kriege nur über die **Ziele ihrer Fähigkeiten** (Feinde = Völker im Krieg mit den Völkern des Gottes usw.). Die Idee eines „Heiliger-Krieg-Gewichts“ ist **verworfen** (der Heilige Krieg 6b bleibt davon unberührt). Götter kämpfen nicht selbst.
 
 ### 12.3 Verhalten aus den Eigenschaften
 
-Das Verhalten folgt **aus den Eigenschaften** der Religion des Gottes (der Gott „ist“ seine Eigenschaften), wie der Anführer aus seinen Attributen. Je Fähigkeit und Zielwahl gibt jede Eigenschaft Gewichte; Grundgewicht jeder Fähigkeit 1; die Gewichte der Eigenschaften werden **multipliziert** (Stufe skaliert die Abweichung wie 4.1), Zufall nach Gewicht (RNG „gods“). **Eigene Völker** = Völker mit ≥ 40 % Anteil der Religion; **Feindvölker** = Völker im Krieg mit eigenen Völkern, sonst Völker mit dem höchsten Anteil einer anderen Religion.
+Das Verhalten folgt **aus den Eigenschaften** der Religion des Gottes, wie beim Anführer aus seinen Attributen. Je Fähigkeit und Ziel gibt jede Eigenschaft Gewichte; Grundgewicht jeder Fähigkeit 1; die Gewichte mehrerer Eigenschaften werden **multipliziert** (Stufe skaliert die Abweichung wie 4.1); Zufall nach Gewicht (RNG „gods“). **Eigene Völker** = Völker mit ≥ 40 % Anteil der Religion; **Feindvölker** = Völker im Krieg mit eigenen Völkern, sonst Völker mit dem niedrigsten **Faith-Vertrauen** (6a) zu den eigenen. Die **Zielwahl** nutzt Faith-Vertrauen und Kriege; die Tabelle gibt die Tendenz je Thema:
 
 | Thema | Bevorzugte Fähigkeiten (Gewicht ×2–×4) | Zielwahl |
 |---|---|---|
@@ -317,12 +321,18 @@ Das Verhalten folgt **aus den Eigenschaften** der Religion des Gottes (der Gott 
 | Ancestors | Long Life, Dynasty's Heir, Brittle Crown auf Feinde | eigene und feindliche Anführer |
 | Sea & Wandering | Great River, Wanderlust, Biome Shift, Rich Vein | Küsten- und Handelsvölker; Land zwischen eigenen Völkern |
 
-Mehrere Eigenschaften mischen die Gewichte. Die genaue Tabelle (je Eigenschaft × Fähigkeit) legt die Umsetzung an einer Stelle ab (`GOD_WEIGHTS`); **Offen:** Tabellenwerte und Zauberrate (Einsatz höchstens 1 Ladung je Jahr je Gott?) werden in der Simulation gesetzt (Parameter markiert: `GOD_CAST_RATE`, Gewichtsfaktoren).
+Die genaue Tabelle (je Eigenschaft × Fähigkeit) legt die Umsetzung an **einer Stelle** ab (`GOD_WEIGHTS` je Thema); die Zahlen sind **Startwerte, Simulation ausstehend**. Unzulässige Kombinationen (Zielprüfer) werden übersprungen; findet der Gott kein Ziel, behält er die Ladung.
 
-### 12.4 Anzeige und Simulation
+### 12.4 Anzeige und Chronik
 
-- Faiths-Panel zeigt „Rival god“ mit Faith und Zahl der Ladungen? **Entschieden (Nutzer):** nur „Rival god“ (dass es einen Gott gibt), nicht seine Ladungen oder sein Faith; die Karte zeigt nichts Neues. Chronik wie oben.
-- Simulation: Häufigkeit des Erwachens, Zahl der Rivalen, Einsätze je Gott, Wirkung auf Völker des Spielers, Spielende durch Rivalen (Doubt, Restless Spirits in Serie auf den Spieler: Deckel prüfen), Verhältnis zu den Eigenschaften.
+- **Faiths-Panel:** zeigt „Rival god“ (dass es einen Gott gibt), **nicht** Faith oder Ladungen. Die Karte zeigt nichts Neues.
+- **Chronik:** Erwachen und Tod eines Gottes sind **wichtige** Einträge (`hasGod`-Ereignisse, „A rival god awoke in …“, „The god of … has died“). Einsätze sind **still** (kein Eintrag); ihre Folgen erscheinen in der Chronik nach den bestehenden Regeln der jeweiligen Fähigkeit.
+
+### 12.5 Speichern, Simulation
+
+- **Speichern:** Zustand je Gott (Religion, Faith, `pulls`, `charges`, Jahreszähler des Erwachens je Religion, RNG „gods“) gehört in den Spielstand; `SAVE_VERSION` wird mit Schritt 2 erhöht (`Requirement Speichern und Laden.md`).
+- **Simulation (`sim-analyst`):** Häufigkeit des Erwachens, Zahl der Rivalen im Lauf der Zeit, Einsätze je Gott und Jahr, Wirkung auf Völker des Spielers, Spielende durch Rivalen (Doubt, Restless Spirits in Serie: bewusst **ohne** Deckel, nur messen), Verhältnis der Einsätze zu den Eigenschaften, Einfluss auf Kriege über die Ziele. Parameter: `AWAKE_BELIEVERS`, `AWAKE_YEARS`, `MAX_RIVALS`, `GOD_WEIGHTS`, Einsatzrate (1 je Jahr).
+- **Offen:** keine; die Zahlen werden in der Simulation geprüft.
 
 ## 13. Zukunft (nicht in Schritt 1 und 2)
 
@@ -333,7 +343,7 @@ Mehrere Eigenschaften mischen die Gewichte. Die genaue Tabelle (je Eigenschaft �
 
 ## 14. Abhängigkeiten
 
-- `Requirement Gacha.md`: §6 (30 statt 25 Fähigkeiten), §7.7 (Anbetung, Light/Doubt je Religion), §13 (Rivalen-Götter jetzt hier); Hebelsatz „Gott“ und Glaube (3 Schichten).
+- `Requirement Gacha.md`: §6 (31 statt 25 Fähigkeiten), §7.7 (Anbetung, Light/Doubt je Religion), §13 (Rivalen-Götter jetzt hier); Hebelsatz „Gott“ und Glaube (3 Schichten).
 - `Requirement Anführer.md`: Hebelsatz `L`, Attribute als Vorbild und Gründer-Eigenschaften (4.2), Erbe 50 → 80 % (Ancestor Veneration), Hebel `devotion`.
 - `Requirement Zufriedenheit.md`: Teilwerte „Creed“ und „Heresy“, Chronik, Völker ohne eigene Religion.
 - `Requirement Mandat.md`: Rebellion über den Glauben (6.4) läuft über Loyalität, Block und Countdown (Stärkeprüfung entfällt); `Requirement Krieg.md` §8: Rebellenkrieg bei Unabhängigkeit; §7: Beitritt anderer Völker über den Glauben (6.4a); §6: Kriegsziel „Holy war“ (6b).

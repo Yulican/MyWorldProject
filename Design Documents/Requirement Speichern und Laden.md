@@ -129,4 +129,4 @@ Keine. Alle Entscheidungen sind in den Abschnitten 2-6 eingearbeitet.
 
 ## Nachtrag: Religion (Entwurf)
 
-Neuer Zustand (Religion je Einwohner, Religionen mit Eigenschaften/Ereigniszählern/Anspannung, Gläubige je Religion und Volk, Hebelsatz „Glaube“, Zufallsgenerator „faith“, später Götter) ist Teil des Spielstands; `SAVE_VERSION` wird erhöht. Siehe `Requirement Religion.md` §10.
+Neuer Zustand (Religion je Einwohner, Religionen mit Eigenschaften/Ereigniszählern/Anspannung, Gläubige je Religion und Volk, Hebelsatz „Glaube“, Zufallsgenerator „faith“, später Götter) ist Teil des Spielstands; `SAVE_VERSION` wird erhöht. Siehe `Requirement Religion.md` §10. **Schritt 2 (Rivalen-Götter, Entwurf):** je Gott Religion, Faith, `pulls`, `charges`, dazu Erwachen-Zähler je Religion und Zufallsstrom „gods“; `SAVE_VERSION` wird erneut erhöht (`Requirement Religion.md` §12.5).
