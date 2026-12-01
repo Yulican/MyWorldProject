@@ -60,6 +60,8 @@ Unterhalt und Ruine nach 2 Jahren ohne Unterhalt.
 | Versammlungsplatz | Holz | Komfort für 50 Einwohner |
 | Badehaus | Stein, braucht Wasserüberschuss | Komfort für 100 Einwohner |
 
+**Schrein und Tempel** (Glaubensgebäude, `Requirement Religion.md` §18) sind **kein Komfort**: sie geben den Teilwert „Creed“ (+1 Schrein, +2 Tempel für die Gläubigen der Mehrheitsreligion des Hexfelds, nur wenn „betreut“; Deckel ±8) und gehören in den Katalog mit Slot, Unterhalt und Ruine nach 2 Jahren (Startwerte, Simulation ausstehend).
+
 - Teilwert: +15 × Anteil der Einwohner, die mit Komfort versorgt sind.
 - Kosten und Unterhalt legt der Gebäudekatalog fest.
 - Die Bauentscheidung bleibt „was am meisten bringt“. Komfortgebäude werden
@@ -120,8 +122,10 @@ Grundlage für den späteren Handel.
   allgemeine Komfort deshalb aus den Gebäuden in 3a.
 - Nicht als Komfortgüter vorgesehen:
   - Kupfer, Zinn und Eisen gehören zur späteren Werkzeug-Stufe.
-  - Heilige Quelle, Heiliger Hain, Meteorit und Alte Ruinen gehören zum
-    späteren Glauben.
+  - Heilige Quelle, Heiliger Hain, Meteorit und Alte Ruinen sind keine
+    Komfortgüter; als heilige Stätten gehören sie zur Zukunft der Religion
+    (`Requirement Religion.md` §13). Der Glaube wirkt über Religionen
+    (Teilwert „Creed“) und über Schrein und Tempel (§18 dort).
   - Schwemmland und Fischgründe sind Nahrung.
 
 ## 4. Wirkungen

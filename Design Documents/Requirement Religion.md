@@ -1,6 +1,6 @@
 # Requirement: Religion
 
-Stand: **simuliert, freigegeben zur Umsetzung (Schritt 2)** (Ergebnisse: Abschnitt 17); zuvor: (Chronik-Regel 9 angepasst) simuliert, freigegeben zur Umsetzung (Schritt 1); **Erweiterung „38 Eigenschaften, mehr Plätze, Stapeln der Fähigkeiten“ (Abschnitte 4.1–4.3, 8, 10–12): in Schritt 2 simuliert und freigegeben, Zahlen siehe 17** (24 Welten, Kandidat „ab“). Alle Zahlen dieses Dokuments für Schritt 1 (Abschnitte 2–11) sind der eingefrorene Satz „ab“ (Ergebnisse: Abschnitt 16); Feinschliff nur noch in der Umsetzung mit `sim-analyst`. Abschnitt 8 (Gacha-Fähigkeiten 26–30) und Schritt 2 (Abschnitt 12, Rivalen-Götter: Regeln vom Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend) bleiben Entwurf mit vorläufigen Zahlen; mit „Offen:“ markierte Punkte sind noch nicht entschieden. Grundregeln vom Nutzer entschieden: Religion als eigenes Objekt (höchstens 16, eine je Einwohner), Eigenschaften-Pool nach dem Muster der Anführer-Attribute, Ausbreitung, Spaltung und Verschmelzung auch für die Religion des Spielers, Tod, Spaltung beginnt in EINER Siedlung (6.1), Heresy über die Loyalität (Mandat, `Requirement Mandat.md`), Glaube im Vertrauen (6a), Heiliger Krieg (6b), Rivalen-Götter als Schritt 2. Ablauf: Design → Simulation (`sim-analyst`) → Umsetzung. Spieltexte sind Englisch („Faith“, „Faiths“, „Religion“, Namen der Eigenschaften).
+Stand: **simuliert, freigegeben zur Umsetzung (Schritt 2)**; **neu: Abschnitt 18 „Schrein und Tempel“ (Regeln vom Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend) und Eigenschaft Nr. 39 „Idol Breakers“ (Entwurf, offen; Pool dann 39, 4.2, 18.6)**; zuvor: simuliert, freigegeben zur Umsetzung (Schritt 2) (Ergebnisse: Abschnitt 17); zuvor: (Chronik-Regel 9 angepasst) simuliert, freigegeben zur Umsetzung (Schritt 1); **Erweiterung „38 Eigenschaften, mehr Plätze, Stapeln der Fähigkeiten“ (Abschnitte 4.1–4.3, 8, 10–12): in Schritt 2 simuliert und freigegeben, Zahlen siehe 17** (24 Welten, Kandidat „ab“). Alle Zahlen dieses Dokuments für Schritt 1 (Abschnitte 2–11) sind der eingefrorene Satz „ab“ (Ergebnisse: Abschnitt 16); Feinschliff nur noch in der Umsetzung mit `sim-analyst`. Abschnitt 8 (Gacha-Fähigkeiten 26–30) und Schritt 2 (Abschnitt 12, Rivalen-Götter: Regeln vom Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend) bleiben Entwurf mit vorläufigen Zahlen; mit „Offen:“ markierte Punkte sind noch nicht entschieden. Grundregeln vom Nutzer entschieden: Religion als eigenes Objekt (höchstens 16, eine je Einwohner), Eigenschaften-Pool nach dem Muster der Anführer-Attribute, Ausbreitung, Spaltung und Verschmelzung auch für die Religion des Spielers, Tod, Spaltung beginnt in EINER Siedlung (6.1), Heresy über die Loyalität (Mandat, `Requirement Mandat.md`), Glaube im Vertrauen (6a), Heiliger Krieg (6b), Rivalen-Götter als Schritt 2. Ablauf: Design → Simulation (`sim-analyst`) → Umsetzung. Spieltexte sind Englisch („Faith“, „Faiths“, „Religion“, Namen der Eigenschaften).
 
 **Erweiterung (Nutzer entschieden, Zahlen Startwerte, Simulation ausstehend):** (1) Pool **38 statt 24 Eigenschaften** in 10 Themen (neu: 25–32 je eine pro bisherigem Thema, Themen „Lore“ und „Guilds & Craft“ mit 33–38; 4.2, 4.3: 21 Ausschlusspaare). (2) Plätze: natürlich bis **7** (Religion 0 bis **9**), durch Fähigkeiten **ohne Maximum** (4.1). (3) Fähigkeiten **stapeln** (`Requirement Gacha.md` §7.1a), „Ersetzen statt Stapeln“ entfällt (8, 12.2). Die Abschnitte 14–16 beschreiben den eingefrorenen Satz „ab“ (24 Eigenschaften) und gelten für die Erweiterung als Ausgangsstand; die Zahlen des Satzes „ab“ bleiben, bis `sim-analyst` die Erweiterung gemessen hat.
 
@@ -43,14 +43,14 @@ Das Vorbild sind die 25 Attribute der Anführer (`Requirement Anführer.md` §4)
 
 | Regel | Startwert |
 |---|---|
-| Pool | **38 Eigenschaften** in 10 Themen: War, Fertility, Order, Mission, Openness, Asceticism, Ancestors, Sea & Wandering (je 4) sowie Lore und Guilds & Craft (je 3); die Nummern 1–24 sind der bisherige Satz, 25–38 neu |
-| Plätze | **2 bei Gründung, dann +1 je 20 Jahre Alter** (Alter 20: 3, 40: 4, 60: 5, 100: 7); natürlich **höchstens 7**, die Religion des Spielers (Religion 0) **höchstens 9** (Alter 140). **Über Fähigkeiten** (Blessed Doctrine, Spark of a New Faith, Sunder the Faith, Verschmelzung) gibt es **kein Maximum**: begrenzt nur durch die Größe des Pools (38) und die Ausschlusspaare (4.3). Die Slot-Arrays haben **je Religion 38 Plätze** (Eigenschafts-Id als Index) |
+| Pool | **38 Eigenschaften** in 10 Themen: War, Fertility, Order, Mission, Openness, Asceticism, Ancestors, Sea & Wandering (je 4) sowie Lore und Guilds & Craft (je 3); die Nummern 1–24 sind der bisherige Satz, 25–38 neu. **Mit Nr. 39 „Idol Breakers“ (Entwurf, offen, 4.2) wird der Pool 39 und Lore hat 4** (alle Zahlen „38“ der Slot-Arrays und Prüfungen gelten dann als 39) |
+| Plätze | **2 bei Gründung, dann +1 je 20 Jahre Alter** (Alter 20: 3, 40: 4, 60: 5, 100: 7); natürlich **höchstens 7**, die Religion des Spielers (Religion 0) **höchstens 9** (Alter 140). **Über Fähigkeiten** (Blessed Doctrine, Spark of a New Faith, Sunder the Faith, Verschmelzung) gibt es **kein Maximum**: begrenzt nur durch die Größe des Pools (38) und die Ausschlusspaare (4.3). Die Slot-Arrays haben **je Religion 38 Plätze (39 mit Nr. 39)**, Größe = Pool (Eigenschafts-Id als Index) |
 | Stufen | jede Eigenschaft hat eine **Stufe 1–3**: Stufe 1 wirkt zu **×0,5**, Stufe 2 zu **×1,0**, Stufe 3 zu **×1,5** der Abweichung vom Grundwert (additiv: Abweichung × Faktor; multiplikativ: Faktor^Stufenfaktor, wie Honed Mind, `Requirement Gacha.md` §7.8). Die Tabelle 4.2 nennt die Wirkung bei **Stufe 2** |
 | Fortschritt | je Eigenschaft ein Fortschritt 0..100 zur nächsten Stufe (4.5) |
 | Ausschlusspaare | 4.3: eine Religion bekommt nie zwei einander ausschließende Eigenschaften (auch nicht über Spaltung, Verschmelzung oder Gott) |
 | Anzahl im Mittel | zu Beginn 2, im Alter von 60 Jahren 5, im Alter von 100 Jahren 7; Religionen sind also **verschieden, aber nie leer** |
 
-### 4.2 Pool (38)
+### 4.2 Pool (38; 39 mit dem Entwurf Nr. 39)
 
 „Wirkung“ nennt die Hebel (`L.*`, `Requirement Anführer.md` §9) bei Stufe 2 und volle Anhängerschaft (4.4 skaliert mit dem Anteil im Volk). **R-Hebel** sind Hebel der Religion selbst (4.4, Abschnitt 5): `pull` (Anziehung auf Nachbarn), `carry` (Glaube, den Siedler, Händler und Soldaten mitnehmen), `hold` (Widerstand gegen Bekehrung und Vergessen), `devotion` (Andacht je Jahr), `suppress` (Druck auf Fremdgläubige), `merge` und `schism` (Faktoren der Chancen in 6).
 
@@ -64,15 +64,15 @@ Das Vorbild sind die 25 Attribute der Anführer (`Requirement Anführer.md` §4)
 | 6 | Hearth Blessing | Fertility | Wegkosten des Siedelns ×1,2; Zufriedenheit +2; Geburtenrate ×1,03 | Hunger/Not, Frieden; Gründer Homebody | 23 |
 | 7 | Divine Mandate | Order | Rebellionsschwelle ×1,2; Einkommensprüfung +2,5 Punkte; Zufriedenheit −0,5 (Wirkung **halbiert**) | Aufstand im eigenen Reich; Gründer Tyrant/Iron Fist | – |
 | 8 | Alms and Mercy | Order | Zufriedenheit +1,5; Sicherheitsabstand der Steuern +2,5 (Wirkung **halbiert**) | Hunger/Not, Frieden; Gründer Beloved/Generous | 9, 38 |
-| 9 | Sacred Tithe | Order | Einkommensprüfung +5 Punkte; Zufriedenheit −1 (Wirkung **halbiert**) | Handelserfolg, neue Gebäude; Gründer Tax Hawk | 8 |
-| 10 | Missionary Zeal | Mission | `pull` ×1,5, `carry` ×2; Kriegswurf +3 Punkte; **darf Heilige Kriege erklären** (6b) | neue Siedlungen, Handelserfolg, Pakt, gewonnener Krieg; Gründer Devout | 12 |
+| 9 | Sacred Tithe | Order | Einkommensprüfung +5 Punkte; Zufriedenheit −1 (Wirkung **halbiert**); **Tempel (18) zählen für die Einkommensprüfung: +0,5 Punkte je Tempel, höchstens +2** | Handelserfolg, neue Gebäude; Gründer Tax Hawk | 8 |
+| 10 | Missionary Zeal | Mission | `pull` ×1,5 (multipliziert sich mit dem `pull` der Tempel, 18), `carry` ×2; Kriegswurf +3 Punkte; **darf Heilige Kriege erklären** (6b) | neue Siedlungen, Handelserfolg, Pakt, gewonnener Krieg; Gründer Devout | 12 |
 | 11 | Inquisition | Mission | `suppress` 0,03 (Abschnitt 5); Rebellionsschwelle ×1,2; Zoll auf Fremde ×1,5; Zufriedenheit −3 | Aufstand, Fremdglaube ≥ 20 % im Volk, Krieg; Gründer Iron Fist | 13, 15, 29 |
 | 12 | Steadfast Flock | Mission | `hold` ×1,6; Grenze schließen 5 Vertrauen früher; Zufriedenheit +1 | Bedrängnis (Gläubige an andere Religionen verloren, verfolgt, erobert); Gründer Xenophobe | 10, 13, 28 |
 | 13 | Open Gates | Openness | Grenze öffnen 5 Vertrauen früher; `hold` ×0,8; Fremdglaube wird nicht unterdrückt; Zufriedenheit +1 (Vertrauen nur über „Faith“, 6a) | Handelserfolg, Pakt, Frieden; Gründer Silver Tongue | 11, 12, 35 |
 | 14 | Pilgrim Roads | Openness | Händlerlast ×1,15, Fahrtweite ×1,15, Menge eines Handelsabkommens ×1,2; `carry` ×1,5 | Handelserfolg; Gründer Merchant Prince | – |
 | 15 | Syncretic Spirit | Openness | `merge` ×3, `schism` ×0,5; Zufriedenheit +1 (Vertrauen nur über „Faith“, 6a) | Fremdglaube ≥ 20 % im Volk, durchgeführte Verschmelzung | 11 |
-| 16 | Ascetic Vows | Asceticism | Unterhalt aller Gebäude ×0,85; Reserve ×1,5; Geburtenrate ×0,95; `devotion` +0,01; Zufriedenheit −1 | Hunger/Not; Gründer Frugal | 4, 17, 26 |
-| 17 | Temple Splendor | Asceticism | Zufriedenheit +3; Unterhalt ×1,1; Hauptstadt zuerst ausbauen; `devotion` +0,01 | Handelserfolg, Stadtstufe der Hauptstadt steigt; Gründer Builder | 16, 30 |
+| 16 | Ascetic Vows | Asceticism | Unterhalt aller Gebäude ×0,85; Reserve ×1,5; Geburtenrate ×0,95; `devotion` +0,01; Zufriedenheit −1; **Schrein/Tempel (18): nur Schreine, nie Tempel; der Unterhaltsfaktor ×0,85 gilt auch für Schreine** | Hunger/Not; Gründer Frugal | 4, 17, 26 |
+| 17 | Temple Splendor | Asceticism | Zufriedenheit +3; Unterhalt ×1,1; Hauptstadt zuerst ausbauen; `devotion` +0,01; **Schrein und Tempel (18): die Hauptstadt baut zuerst Schrein, dann Tempel; Tempel-Baukosten −15 % (Stufe 2) / −30 % (Stufe 3)** | Handelserfolg, Stadtstufe der Hauptstadt steigt; Gründer Builder | 16, 30 |
 | 18 | Stoic Endurance | Asceticism | Kriegsmüdigkeit +3; Erschöpfung +3 Jahre; Rebellionsschwelle ×1,2 | Hunger/Not, verlorener Krieg | – |
 | 19 | Ancestor Veneration | Ancestors | `hold` ×1,3; Erbe eines Attributs 50 → 80 % (Anführer, Nachfolge); Zufriedenheit +2 | Herrscherwechsel, Frieden | – |
 | 20 | Spirit Guardians | Ancestors | Verteidigungsbonus im eigenen Land +20 %; Stärke +5 %; Zufriedenheit +1 | belagerter Sitz, Schlacht im eigenen Land | – |
@@ -83,9 +83,9 @@ Das Vorbild sind die 25 Attribute der Anführer (`Requirement Anführer.md` §4)
 | 25 | Crusader Banners | War | Stärke ×1,05 in fremdem Land; `carry` ×1,3 über Soldaten; Kriegsmüdigkeit +1 | Kriege (erklärt oder geführt), gewonnener Krieg | 2 |
 | 26 | First Fruits | Fertility | Nahrungsernte ×1,04; Reserve ×1,2 | Hunger/Not, Frieden | 16 |
 | 27 | Law of the Land | Order | Rebellionsschwelle ×1,1; Zufriedenheit +1; Heresy-Loyalitätsanteil („Glaube“, 6.4) ×0,8 | Aufstand im eigenen Reich, Herrscherwechsel | 30 |
-| 28 | Wandering Prophets | Mission | `carry` ×1,6, `pull` ×1,2; Wegkosten des Siedelns ×0,9 | neue Siedlungen, Handelserfolg | 12 |
+| 28 | Wandering Prophets | Mission | `carry` ×1,6, `pull` ×1,2 (multipliziert sich mit dem `pull` der Tempel, 18); Wegkosten des Siedelns ×0,9 | neue Siedlungen, Handelserfolg | 12 |
 | 29 | Interfaith Councils | Openness | Pakt-Chance höher, Grenze öffnen 5 Vertrauen früher; `merge` ×1,5 | Pakt, Handelserfolg | 11 |
-| 30 | Hermit Monks | Asceticism | `devotion` +0,02; Unterhalt aller Gebäude ×0,92; Zufriedenheit −0,5 | Hunger/Not | 17, 27 |
+| 30 | Hermit Monks | Asceticism | `devotion` +0,02; Unterhalt aller Gebäude ×0,92; Zufriedenheit −0,5; **Schrein/Tempel (18): nur Schreine, nie Tempel; der Unterhaltsfaktor ×0,92 gilt auch für Schreine** | Hunger/Not | 17, 27 |
 | 31 | Hall of Elders | Ancestors | Rebellionsschwelle ×1,05; `hold` ×1,15; Loyalität +1 bei Herrscherwechsel | Herrscherwechsel, Frieden | – |
 | 32 | Tide Priests | Sea & Wandering | Fahrtweite ×1,1; Verteidigung an Küsten +10 %; Katastrophenschaden ×0,8 | Handelserfolg über Häfen, Katastrophen | – |
 | 33 | Scribes' Order | Lore | Bauzeit ×0,9 (Wirkung **halbiert**); Menge eines Handelsabkommens ×1,1 (**halbiert**); `devotion` +0,01 | Handelserfolg, Herrscherwechsel | 35 |
@@ -94,14 +94,15 @@ Das Vorbild sind die 25 Attribute der Anführer (`Requirement Anführer.md` §4)
 | 36 | Guild Blessing | Guilds & Craft | Händlerlast ×1,1; Zoll auf Fremde ×0,9; Handelswert +3 % | Handelserfolg | 38 |
 | 37 | Artisans' Patron | Guilds & Craft | Baukosten ×0,92; Unterhalt ×1,05; Zufriedenheit +1 | Handelserfolg, neue Gebäude | – |
 | 38 | Miser's Faith | Guilds & Craft | Einkommensprüfung +3 Punkte; Sold ×0,9; Zufriedenheit −1 | Handelserfolg, Hunger/Not | 36, 8 |
+| 39 | Idol Breakers (**Entwurf, offen**, 18.6) | Lore | Zerstört Schreine und Tempel **anderer** Religionen im Land der Gläubigen (Ruine): je Jahr und Gebäude **5 % / 10 % / 15 %** (Stufe 1/2/3), Tempel halb so oft, im Jahr der Eroberung ×3; baut selbst **keine Tempel**, Schreine ja; Zufriedenheit +1 (Eiferer) | Fremdglaube ≥ 20 % im Volk, gewonnener Krieg; Gründer Iron Fist/Xenophobe | 13, 17, 29 |
 
 **Handels- und Baueffekte halbiert (`tradeScale` 0,5, entschieden):** Die Abweichungen der Hebel Händlerlast, Fahrtweite, Menge eines Handelsabkommens, Händlerverluste, Zoll auf Fremde, Baukosten und Bauzeit (Pilgrim Roads, Sea Gods, Inquisition, Ancestral Wisdom, Temple Splendor, Tide Priests, Scribes' Order, Guild Blessing, Artisans' Patron usw.; bei Scribes' Order zusätzlich die genannte Halbierung) werden in der Hebelschicht „Glaube“ zusätzlich mit 0,5 multipliziert. Die Tabelle nennt die Werte vor dieser Skalierung; bei Ancestral Wisdom wirken beide Halbierungen (die Tabellenwerte und `tradeScale`). **Heresy ist kein Zufriedenheitsteil mehr**, er geht nur in die Loyalität (Mandat); „Creed“ bleibt.
 
 Anmerkung: Die Wirkungen sind absichtlich **groß genug, um im Panel und im Verhalten sichtbar zu sein** (Kriegswurf 10 → 20 %, Geburtenrate ±8 %). Der Satz ist in Runde „ab“ simuliert (Abschnitt 16); die Zufriedenheitswerte sind der Teilwert „Creed“ (4.4).
 
-### 4.3 Ausschlusspaare (21)
+### 4.3 Ausschlusspaare (21; 24 mit Nr. 39)
 
-1/2, 2/3, 4/16, 6/23, 8/9, 10/12, 11/13, 11/15, 12/13, 16/17 (bisher) und **11 neue**: 2/25, 12/28, 16/26, 11/29, 17/30, 27/30, 33/35, 13/35, 1/34, 36/38, 8/38. Zusätzlich gilt für Gründung und Spaltung: die Eigenschaft einer Religion passt nie zu ihrer Gegenseite aus dem Gründer-Attribut (kein Holy War für einen Pacifist-Gründer).
+1/2, 2/3, 4/16, 6/23, 8/9, 10/12, 11/13, 11/15, 12/13, 16/17 (bisher) und **11 neue**: 2/25, 12/28, 16/26, 11/29, 17/30, 27/30, 33/35, 13/35, 1/34, 36/38, 8/38. Der Entwurf Nr. 39 bringt **3 weitere Paare (39/13, 39/17, 39/29: dann 24)**. Zusätzlich gilt für Gründung und Spaltung: die Eigenschaft einer Religion passt nie zu ihrer Gegenseite aus dem Gründer-Attribut (kein Holy War für einen Pacifist-Gründer).
 
 ### 4.4 Wirkung auf Völker (Hebel, Anteil, Deckel)
 
@@ -124,7 +125,7 @@ Anmerkung: Die Wirkungen sind absichtlich **groß genug, um im Panel und im Verh
 
 **Wachsen (jährlich je Eigenschaft):**
 - Jedes Ereignis aus der Spalte „Kommt dazu durch“ gibt **+10 Fortschritt** (höchstens +25 je Jahr).
-- Jedes Jahr ohne ein solches Ereignis **−0,5** (Eigenschaften müssen genährt werden; vorher −2); ein **Gegenereignis** gibt **−4** (vorher −8): Holy War: Peace; Peacemakers: War als Angreifer; Martyrs' Creed: Peace; Fertility Rites, Harvest Covenant: Hunger/Not; Divine Mandate: kein Aufstand seit 20 Jahren; Open Gates: Pressure; Missionary Zeal: Pressure; Sacred Tithe: Hunger/Not; Temple Splendor: Hunger/Not.
+- Jedes Jahr ohne ein solches Ereignis **−0,5** (Eigenschaften müssen genährt werden; vorher −2); ein **Gegenereignis** gibt **−4** (vorher −8): Holy War: Peace; Peacemakers: War als Angreifer; Martyrs' Creed: Peace; Fertility Rites, Harvest Covenant: Hunger/Not; Divine Mandate: kein Aufstand seit 20 Jahren; Open Gates: Pressure; Missionary Zeal: Pressure; Sacred Tithe: Hunger/Not; Temple Splendor: Hunger/Not; Idol Breakers: Pakt (Entwurf, 18.6).
 - Fortschritt ≥ 100: **Stufe +1** (höchstens 3), Fortschritt 40. Fortschritt < 0: **Stufe −1**, Fortschritt 60; auf Stufe 1 fällt die Eigenschaft **weg** (der Platz wird frei).
 
 **Neue Eigenschaften (alle 10 Jahre je Religion, eigene Uhr):**
@@ -285,14 +286,14 @@ Neue Kategorie **Faiths** (Ziel: eine Religion; Wahl in der Liste „Faiths“ o
 ## 10. Datenhaltung
 
 - Je Einwohner: `religion` (`Uint8`) neben `faith` (`Float32`). Je Hexfeld: Gläubige je Religion nicht gespeichert (aus den Bewohnern, jährlich neu; nur Anzeige und Druck).
-- Je Religion (16 Plätze, flache Typed Arrays): Zustand, Name-Index, Gründungsjahr, Gründervolk, Eigenschaften (je Religion 38 Plätze, Index = Eigenschafts-Id, Stufe/Fortschritt, `Uint8`/`Int8`), Ereigniszähler (je Ereignisart, 13), Anspannung, Alter-Uhr für neue Eigenschaften, Gott (Spieler/keiner, später Rivale). Je Religion × Volk: Gläubige (16 × 9 `Int32`). Hebelsatz `faithLev` (Volk × Hebel, `Float32`), R-Hebel je Religion.
+- Je Religion (16 Plätze, flache Typed Arrays): Zustand, Name-Index, Gründungsjahr, Gründervolk, Eigenschaften (je Religion 38 Plätze, mit Nr. 39: 39; Index = Eigenschafts-Id, Stufe/Fortschritt, `Uint8`/`Int8`), Ereigniszähler (je Ereignisart, 13), Anspannung, Alter-Uhr für neue Eigenschaften, Gott (Spieler/keiner, später Rivale). Je Religion × Volk: Gläubige (16 × 9 `Int32`). Hebelsatz `faithLev` (Volk × Hebel, `Float32`), R-Hebel je Religion.
 - Eigener Zufallsgenerator „faith“ (deterministisch, verschiebt keine anderen Folgen; Schritt 2 „gods“).
 - **Speichern/Laden:** Neue Felder gehören in den Spielstand, die Formatversion `SAVE_VERSION` wird erhöht (`Requirement Speichern und Laden.md` §8); ältere Spielstände werden abgelehnt. **Erweiterung 38 Eigenschaften und Stapeln:** die Slot-Arrays wachsen (38 statt 7 Plätze je Religion) und die Effektliste bekommt den Stapelzähler (Gacha §9): **weitere Erhöhung von `SAVE_VERSION`** (spätestens mit der Umsetzung der Erweiterung; Spielstände mit dem alten Format werden abgelehnt). Der Zustand der Anzeige (Panel, Modus) siehe `Requirement Kartenmodi.md` §7.
 - Kern ohne React, portierbar (flache Arrays), wie die Anführer.
 
 ## 11. Performance, Benchmark, Simulation
 
-- Laufende Kosten: eine jährliche Zählung der Gläubigen je Religion und Volk (ein Durchlauf über die Einwohner, wie `believers` heute), Hebelrechnung je Volk (16 Religionen × 38 Eigenschaften, nur bei Änderung), Ereigniszähler (kleine Zähler), Druck je Hexfeld im bestehenden jährlichen Glaubensschritt. Keine neue Karten-Neuzeichnung außer im Modus „Faith“ (Neuzeichnen nur, wenn die Karte ruht, `modes`-Szenario).
+- Laufende Kosten: eine jährliche Zählung der Gläubigen je Religion und Volk (ein Durchlauf über die Einwohner, wie `believers` heute), Hebelrechnung je Volk (16 Religionen × 38 Eigenschaften (39 mit Nr. 39), nur bei Änderung), Ereigniszähler (kleine Zähler), Druck je Hexfeld im bestehenden jährlichen Glaubensschritt. Keine neue Karten-Neuzeichnung außer im Modus „Faith“ (Neuzeichnen nur, wenn die Karte ruht, `modes`-Szenario).
 - **Benchmark (Pflicht):** `modes` bekommt die neuen Untermodi; `gacha` bekommt Ladungen der 5 neuen Fähigkeiten; `unrest` und `war` prüfen Spaltungen und viele Religionen (16 aktive, jede in mehreren Völkern: Setup `spreadFaiths.ts`); alle Szenarien bleiben grün (60 fps, kein Frame über 25 ms).
 - **Simulation (`sim-analyst`, 12 Welten, 300 Jahre, gegen den Stand ohne Religionen; Tool geplant: `tools/religionStats.ts`):**
   1. **Zahl der Religionen** über die Zeit, Gründungswege (Volksglaube, Spaltung, Fähigkeit), Tod, Lebensdauer (Ziel: 3–8 lebende Religionen, keine dauerhafte 16/16, Religion 0 überlebt in ≥ 90 % der Welten bis Jahr 300).
@@ -357,7 +358,7 @@ Die genaue Tabelle (je Eigenschaft × Fähigkeit) legt die Umsetzung an **einer 
 
 - **Vergessene Götter:** Ein toter Gott soll später nicht endgültig verschwinden: Spuren (Ruinen, heilige Stätten wie `HolySpring`, `SacredGrove`, `AncientRuins`) könnten eine Religion wieder erwecken; eigene Regeln folgen später.
 - **Einfluss von Religion auf Diplomatie:** Vertrauen jetzt in Abschnitt 6a (Entwurf); **heilige Kriege** als Kriegsgrund bleiben Zukunft (Vorschlag liegt dem Hauptprozess vor, nicht eingetragen).
-- **Tempel und heilige Stätten** als Gebäude, Pilger als Händlerart.
+- **Heilige Stätten** (`HolySpring`, `SacredGrove`, `AncientRuins`, `Meteorite`) als Gebäude, Pilger als Händlerart. (**Schrein und Tempel** sind kein Zukunftsthema mehr: Abschnitt 18.)
 - Duelle der Götter, Bündnisse zwischen Göttern, Eigenschaften mit mehr als 3 Stufen, Religionsnamen aus einer Liste.
 
 ## 14. Abhängigkeiten
@@ -370,7 +371,7 @@ Die genaue Tabelle (je Eigenschaft × Fähigkeit) legt die Umsetzung an **einer 
 - `Requirement Krieg.md`: Hebel Kriegswurf, Aufgabe, Verluste, Erschöpfung, Verteidigung; Ereignisse (Krieg gewonnen/verloren).
 - `Requirement Handel.md`, `Requirement Zentralregierung.md`: Hebel Händlerlast, Fahrtweite, Unterhalt, Einkommensprüfung.
 - `Requirement Kartenmodi.md`: neuer Modus „Faith“ (Runde 2).
-- `Requirement Speichern und Laden.md`: neue Felder, `SAVE_VERSION` (Erweiterung: Slots 38, Stapelzähler).
+- `Requirement Speichern und Laden.md`: neue Felder, `SAVE_VERSION` (Erweiterung: Slots 38, Stapelzähler; Schrein/Tempel, 18.8).
 - Game Design Abschnitte 5, 7, 8, 9 (Glaube, Gott, Rivalen, Spielende; .docx/.pdf): Abschnitt 7a im .docx nachgetragen (kurze Zusammenfassung); das .pdf ist noch nicht neu erzeugt.
 
 ## 15. Entschieden und offen
@@ -453,3 +454,64 @@ Rivalen-Götter: im Mittel **rund 3,25 erwachen je Welt** (der erste um Jahr 130
 ### 17.4 Abhängigkeiten
 
 `Requirement Gacha.md` (§7.1a Stapeln, Rivalen-Götter), `Requirement Mandat.md` (Heresy-Gewicht, Loyalität +1, Rebellionen, Zerfall gewollt), `Requirement Krieg.md`, `Requirement Diplomatie.md` (Pakt und offene Grenze −5), `Requirement Handel.md` (Handelswert ×1,03), `Requirement Zufriedenheit.md`, `Requirement Speichern und Laden.md` (`SAVE_VERSION`).
+
+## 18. Schrein und Tempel
+
+Stand: **vom Nutzer genehmigt; alle Zahlen sind Startwerte, Simulation ausstehend** (Ablauf: Design → Simulation `sim-analyst` → Umsetzung). Spieltexte Englisch: „Shrine“, „Temple“.
+
+### 18.1 Gebäude, Kosten, Platz
+
+| | Shrine | Temple |
+|---|---|---|
+| Holz / Stein | 15 / 10 | 30 / 60 |
+| Unterhalt im Jahr | 1 Holz | 2 Stein |
+| Bauzeit | 1 Jahr | 3 Jahre |
+| Voraussetzung | ≥ 40 Einwohner der Siedlung; die Mehrheitsreligion im Hexfeld hat ≥ 50 % | ein Schrein im Hexfeld, ≥ 150 Einwohner, mindestens kleine Stadt |
+
+- **Der Tempel ist ein Ausbau des Schreins im selben Bauplatz** (kein zweiter Platz); der Schrein wirkt während des Baus weiter. **Höchstens 1 Schrein/Tempel je Hexfeld.** Der Platz zählt für die Stadtstufe wie jedes Gebäude (`Requirement Regionale Rohstoffe.md` §11).
+- **Ruine wie alle Gebäude:** nach 2 Jahren ohne Unterhalt; Reparatur zu 50 % der Baukosten.
+- **Gebaut** wird von der Siedlungs-KI in einem eigenen Schritt `planWorship`, **nach Grundbedürfnissen und Komfort** und nur, wenn die Siedlung es bezahlen kann; **Siedlungen mit starkem Druck von Fremdglauben zuerst**.
+- **Grenze:** höchstens **1 Tempel je 3 Siedlungen des Volks**; die **Hauptstadt zählt dabei nicht mit** (Lesart, offen: ein Tempel in der Hauptstadt ist erlaubt und zählt nicht gegen die Grenze).
+- **Ziel (Simulation):** nach 300 Jahren haben **30–50 % der Siedlungen** (Hauptstädte nicht mitgezählt) einen Schrein oder Tempel, Tempel selten; keine Verdrängung der Komfort- und Wirtschaftsgebäude, Siedlungsgröße und Handel nicht schlechter als ohne.
+
+### 18.2 Wirkung (auf die lokale Mehrheitsreligion)
+
+- Ein Gebäude wirkt für die **Mehrheitsreligion des Hexfelds** (nicht die des Erbauers; nach Eroberung bleibt es stehen und wirkt für die dort stärkste Religion). Hat sie **unter 50 %** (Hysterese: betreut ab 55 %, verliert es unter 45 %), ist das Gebäude **„unattended“** und wirkt nicht (Unterhalt läuft weiter).
+- Wirkung (Startwerte):
+
+| | Shrine | Temple |
+|---|---|---|
+| Widerstand gegen Bekehrung (`hold`) | ×1,15 | ×1,3 |
+| Ausbreitungsdruck (`pull`) | ×1,1, nur eigenes Hexfeld | ×1,25, eigenes Hexfeld + 6 Nachbarn |
+| Zufriedenheit „Creed“ der Gläubigen der Mehrheitsreligion | +1 | +2 |
+| Glaubensverlust (Vergessen) | – | halbiert |
+
+- Der Deckel von „Creed“ (±8) bleibt. Je Hexfeld wirkt das stärkste Gebäude, keine Addition.
+- **Kein Faith-Zufluss für Religion 0** (entschieden).
+
+### 18.3 Eigenschaften
+
+- **Temple Splendor:** die Hauptstadt baut zuerst Schrein, dann Tempel; Tempel-Baukosten −15 % (Stufe 2) / −30 % (Stufe 3); Zufriedenheit +3 und Unterhalt ×1,1 der Eigenschaft gelten weiter.
+- **Sacred Tithe:** Tempel zählen für die Einkommensprüfung (+0,5 Punkte je Tempel, höchstens +2).
+- **Ascetic Vows, Hermit Monks:** nur Schreine, nie Tempel; ihr Unterhaltsfaktor (×0,85 / ×0,92) gilt auch für Schreine.
+- **Missionary Zeal, Wandering Prophets:** ihr `pull` multipliziert sich mit dem `pull` der Tempel.
+- **Neues Fortschrittsereignis `K.Built`** („neues Gebäude“, auch Schrein/Tempel) für Eigenschaften, die durch „neue Gebäude“ wachsen (Sacred Tithe, Artisans' Patron).
+
+### 18.4 Anzeige
+
+- **Karte:** kleines Symbol auf der Siedlungskachel in der Farbe der Mehrheitsreligion (Schrein: Spitze; Tempel: Giebel mit Säulen), **ab Zoom ×2, nur im Modus Political** (vom Nutzer genehmigt; Performance prüft der Benchmark).
+- **Hexfeld-Panel:** „Shrine · <Religion> · Hold +15 %“, „Temple (unattended)“. **Faiths-Panel:** „Temples: n · Shrines: n“. Chronik: Bau und Verlust still.
+
+### 18.5 Datenhaltung, Speichern, Benchmark
+
+- Zwei neue Gebäudearten im Katalog, Zustand „betreut“ je Hexfeld (Hysterese), Ereigniszähler `K.Built`: Teil des Spielstands, **`SAVE_VERSION` wird erhöht** (`Requirement Speichern und Laden.md`). Die Wirkung wird jährlich im Glaubensschritt berechnet; Kern ohne React, flache Arrays.
+- **Benchmark:** `faiths` bekommt in jeder Siedlung einen Schrein und in den Hauptstädten Tempel; `cities` enthält die neuen Typen; alle Szenarien bleiben grün.
+- **Simulation (`sim-analyst`, 12 Welten, 300 Jahre, mit/ohne):** Anteil der Siedlungen mit Schrein/Tempel (Ziel 18.1), Anteil „unattended“, Creed am Deckel?, Bekehrung, Spaltung, Siedlungswachstum, Handel.
+
+### 18.6 Eigenschaft Nr. 39 „Idol Breakers“ (Entwurf, offen)
+
+Siehe Tabelle 4.2, Nr. 39 (Ausschlüsse 13 Open Gates, 17 Temple Splendor, 29 Interfaith Councils; Nummern geprüft). **Thema Lore** (dann 4 Eigenschaften). **Wirkung:** je Jahr und fremdem Schrein/Tempel im Land eines Volks mit ≥ 50 % Anhängeranteil: Zerstörungschance **5 / 10 / 15 %** (Stufe 1/2/3), Tempel halb so oft, im Eroberungsjahr ×3; Zerstörung = Ruine, die Opferreligion bekommt „Pressure“; eigene Tempel nie, Schreine ja. **Offen (mit Empfehlung):** (1) Raten Startwerte, so simulieren. (2) Eigene Schreine erlaubt; Empfehlung ja. (3) Nur ≥ 50 % Anhängeranteil; Empfehlung ja. (4) Keine Kopplung an den Heiligen Krieg außer ×3 bei Eroberung. Bis zur Entscheidung bleibt der Pool 38.
+
+### 18.7 Abhängigkeiten
+
+`Requirement Zufriedenheit.md` (§3a, „Creed“), `Requirement Regionale Rohstoffe.md` (Katalog, §11), `Requirement Speichern und Laden.md` (`SAVE_VERSION`), `Requirement Gacha.md` (Faith-Zufluss unverändert), `Requirement Krieg.md` (Eroberung), `Requirement Kartenmodi.md` (Symbol im Modus Political).
