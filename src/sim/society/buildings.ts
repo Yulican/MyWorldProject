@@ -44,8 +44,11 @@ export const Good = {
   Barracks: 19,
   Range: 20,
   Stable: 21,
+  // Faith (Requirement Religion 18): shrine and temple (the temple is the shrine's upgrade in the same slot).
+  Shrine: 22,
+  Temple: 23,
 } as const;
-export const GOOD_COUNT = 22;
+export const GOOD_COUNT = 24;
 export const GOOD_NAMES = [
   'Food',
   'Water',
@@ -69,6 +72,8 @@ export const GOOD_NAMES = [
   'Barracks',
   'Shooting range',
   'Stable',
+  'Shrine',
+  'Temple',
 ] as const;
 /** Luxury goods are Good.Salt .. Good.Horses (comfort); `Economy.luxury` holds them, then iron and flint, in this order. */
 export const FIRST_LUXURY = Good.Salt;
@@ -162,7 +167,12 @@ export const BUILDINGS: readonly BuildingType[] = [
   { name: 'Barracks', good: Good.Barracks, amount: 20, percent: 0, wood: 30, stone: 20, upkeepWood: 0, upkeepStone: 0, years: 2 },
   { name: 'Shooting range', good: Good.Range, amount: 20, percent: 0, wood: 30, stone: 10, upkeepWood: 0, upkeepStone: 0, years: 2 },
   { name: 'Stable', good: Good.Stable, amount: 20, percent: 0, wood: 30, stone: 15, upkeepWood: 0, upkeepStone: 0, years: 2 },
+  // Faith (Requirement Religion 18, starting values): built by planWorship (worship.ts), not by the growth plans. The temple replaces the shrine in its slot.
+  { name: 'Shrine', good: Good.Shrine, amount: 0, percent: 0, wood: 15, stone: 10, upkeepWood: 1, upkeepStone: 0, years: 1 },
+  { name: 'Temple', good: Good.Temple, amount: 0, percent: 0, wood: 30, stone: 60, upkeepWood: 0, upkeepStone: 2, years: 3 },
 ];
+export const SHRINE_TYPE = BUILDINGS.findIndex((b) => b.good === Good.Shrine);
+export const TEMPLE_TYPE = BUILDINGS.findIndex((b) => b.good === Good.Temple);
 
 /**
  * Slots per hex in the arrays at first: the settlement's (up to SETTLEMENT_SLOTS, see

@@ -8,6 +8,9 @@
 //        npx tsx tools/religionStats.ts report=a.json,b.json   (side by side)
 //   A variant is "name:key=value,key=value" over RELIGION (religion.ts), with "mandate." MANDATE (mandate.ts), with
 //   "rivals." RIVALS (gods.ts: awakeBelievers, awakeYears, maxRivals, castsPerYear, ownShare),
+//   "holy." HOLY (holy.ts: shrines and temples `holy.on=1`, Idol Breakers `holy.idol=1`, thresholds, effects, chances),
+//   "cost." the catalog's shrine/temple costs (shrineWood, shrineStone, shrineUpkeepWood, templeWood, templeStone,
+//   templeUpkeepStone, shrineYears, templeYears); variants "S" = holy.on=1, "SI" = holy.on=1,holy.idol=1,
 //   e.g. "game" (the numbers as they are), "weakfaith:mandate.faithWeight=30", "nofolk:foundChance=0".
 //   Default variant: game. Same seeds in every variant; the religions draw from "faith", the Mandate from "mandate".
 // Prints per checkpoint year: growth, population, trade, diplomacy, wars (holy share), rebellions; the religions
@@ -22,6 +25,9 @@ import { ABILITIES } from '../src/sim/society/gacha';
 import { RIVALS } from '../src/sim/society/gods';
 import { newProbe, probe, type ReligionProbe } from '../src/sim/society/religionProbe';
 import { BLOCS, MANDATE } from '../src/sim/society/mandate';
+import { HOLY } from '../src/sim/society/holy';
+import { BUILDINGS, SHRINE_TYPE, SlotState, TEMPLE_TYPE } from '../src/sim/society/buildings';
+import { NO_RELIGION, Trait } from '../src/sim/society/religion';
 
 type Row = Record<string, number>;
 type Result = { variant: string; worlds: number; rows: Record<string, Row[]>; life?: number[] };
@@ -60,6 +66,8 @@ const variants = rest.slice(2).length ? rest.slice(2) : ['game'];
 const religionDefaults = { ...RELIGION };
 const mandateDefaults = { ...MANDATE };
 const rivalDefaults = { ...RIVALS };
+const holyDefaults = { ...HOLY };
+const costDefaults = { shrine: { ...BUILDINGS[SHRINE_TYPE] }, temple: { ...BUILDINGS[TEMPLE_TYPE] } };
 
 const median = (v: number[]): number => {
   if (!v.length) return NaN;
@@ -255,6 +263,102 @@ function measure(sim: Simulation, overYear: number): Row {
     'vassal ends: mother gone': ms.vassalFreed,
     'tribute paid (money, total)': ms.tribute,
   };
+  // Shrines, temples, buildings (Requirement Religion 18).
+  {
+    const h = st.holy;
+    const eco = sim.economy;
+    let nonCap = 0;
+    let withShrine = 0;
+    let withTemple = 0;
+    let unattended = 0;
+    let standing = 0;
+    let ruinsHere = 0;
+    let capTemples = 0;
+    let capsWith = 0;
+    let other = 0;
+    let free = 0;
+    let big = 0;
+    let ibRel = 0;
+    const perCiv = new Map<number, number>();
+    for (let c = 0; c < sim.world.cellCount; c++) {
+      if (sim.cellPop[c] === 0) continue;
+      const o = sim.world.owner[c];
+      const isCap = sim.civs[o]?.capital === c;
+      for (let q = c * eco.slots, end = q + eco.half; q < end; q++) {
+        const t = eco.type[q];
+        if (eco.state[q] === SlotState.Standing && t !== SHRINE_TYPE && t !== TEMPLE_TYPE) other++;
+        else if (eco.state[q] === SlotState.Empty) free++;
+      }
+      if (sim.world.cityTier[c] === 2) big++;
+      const off = h.slot[c];
+      let shrine = false;
+      let temple = false;
+      if (off > 0) {
+        const q = c * eco.slots + off - 1;
+        if (eco.state[q] === SlotState.Standing) {
+          standing++;
+          if (eco.type[q] === TEMPLE_TYPE) temple = true;
+          else shrine = true;
+          if (h.att[c] === NO_RELIGION) unattended++;
+        } else if (eco.state[q] === SlotState.Ruin) ruinsHere++;
+      }
+      if (isCap) {
+        capsWith += shrine || temple ? 1 : 0;
+        capTemples += temple ? 1 : 0;
+        continue;
+      }
+      nonCap++;
+      if (shrine || temple) withShrine++;
+      if (temple) {
+        withTemple++;
+        perCiv.set(o, (perCiv.get(o) ?? 0) + 1);
+      }
+    }
+    let capBinding = 0;
+    let capPeoples = 0;
+    for (const c of living) {
+      const n = h.settlements[c] - 1;
+      if (n >= 3) capPeoples++;
+      if (n >= 3 && (perCiv.get(c) ?? 0) >= Math.floor(n / 3)) capBinding++;
+    }
+    for (let r = 0; r < MAXR; r++) if (st.alive[r] && st.traitId.subarray(r * SLOTS, r * SLOTS + SLOTS).includes(Trait.IdolBreakers)) ibRel++;
+    row['H non-capital settlements'] = nonCap;
+    row['H with shrine or temple % (non-capital)'] = (100 * withShrine) / Math.max(1, nonCap);
+    row['H with temple % (non-capital)'] = (100 * withTemple) / Math.max(1, nonCap);
+    row['H temples per people (non-capital, mean)'] = withTemple / Math.max(1, living.length);
+    row['H peoples with >= 3 non-capital settlements'] = capPeoples;
+    row['H ... of them temple cap binding'] = capBinding;
+    row['H capitals with shrine/temple %'] = (100 * capsWith) / Math.max(1, living.length);
+    row['H capital temples'] = capTemples;
+    row['H buildings standing'] = standing;
+    row['H unattended % of standing'] = (100 * unattended) / Math.max(1, standing);
+    row['H ruins standing now (shrine/temple)'] = ruinsHere;
+    row['H shrines begun (total)'] = h.stats.shrinesBegun;
+    row['H shrines built (total)'] = h.stats.shrinesBuilt;
+    row['H temples upgrades begun (total)'] = h.stats.upgradesBegun;
+    row['H temples built (total)'] = h.stats.templesBuilt;
+    row['H repairs begun (total)'] = h.stats.repairs;
+    row['H RUINS from upkeep (total)'] = h.stats.ruinsUpkeep;
+    row['H RUINS by Idol Breakers: shrines (total)'] = h.stats.ruinsIdolShrine;
+    row['H RUINS by Idol Breakers: temples (total)'] = h.stats.ruinsIdolTemple;
+    row['H upgrades lost with the shrine'] = h.stats.upgradesLost;
+    row['H temple cap bound (hex-years)'] = h.stats.capBound;
+    row['H attendance lost (total)'] = h.stats.lostAttendance;
+    row['H wood spent on faith buildings (total, approx)'] = (h.stats.shrinesBegun + 0.5 * h.stats.repairs) * BUILDINGS[SHRINE_TYPE].wood + h.stats.upgradesBegun * BUILDINGS[TEMPLE_TYPE].wood;
+    row['H stone spent on faith buildings (total, approx)'] = (h.stats.shrinesBegun + 0.5 * h.stats.repairs) * BUILDINGS[SHRINE_TYPE].stone + h.stats.upgradesBegun * BUILDINGS[TEMPLE_TYPE].stone;
+    row['B other buildings standing per settlement'] = other / Math.max(1, settlements);
+    row['B free slots per settlement'] = free / Math.max(1, settlements);
+    row['B big cities % of settlements'] = (100 * big) / Math.max(1, settlements);
+    row['I religions with Idol Breakers (now)'] = ibRel;
+    row['I Idol Breakers gained (total)'] = st.stats.traitGain[39];
+    row['I Idol Breakers lost (total)'] = st.stats.traitLose[39];
+    row['I Sacred Tithe + Artisans Patron gained (total)'] = st.stats.traitGain[9] + st.stats.traitGain[37];
+    row['I years sum: peoples >= 50 % Idol Breakers'] = living.filter((c) => h.ibShare[c] >= HOLY.idolShare).length;
+    row['COST planWorship (us per call)'] = (1000 * h.stats.msPlan) / Math.max(1, h.stats.planCalls);
+    row['COST planWorship calls per year'] = h.stats.planCalls / Math.max(1, Math.floor(sim.tick / 52));
+    row['COST planWorship (ms per year)'] = h.stats.msPlan / Math.max(1, Math.floor(sim.tick / 52));
+    row['COST holyYear (ms per year)'] = h.stats.msYear / Math.max(1, Math.floor(sim.tick / 52));
+  }
   const ps = probe.on as ReligionProbe;
   const presentTotal = present.reduce((a, b) => a + b, 0);
   const sumRange = (a: number[], from: number, to: number) => a.slice(from, to + 1).reduce((x, y) => x + y, 0);
@@ -311,9 +415,29 @@ for (const variant of variants) {
   Object.assign(RELIGION, religionDefaults);
   Object.assign(MANDATE, mandateDefaults);
   Object.assign(RIVALS, rivalDefaults);
+  Object.assign(HOLY, holyDefaults);
+  Object.assign(BUILDINGS[SHRINE_TYPE], costDefaults.shrine);
+  Object.assign(BUILDINGS[TEMPLE_TYPE], costDefaults.temple);
+  if (name === 'S') HOLY.on = 1;
+  if (name === 'SI') {
+    HOLY.on = 1;
+    HOLY.idol = 1;
+  }
   if (spec) for (const kv of spec.split(',')) {
     const [k, v] = kv.split('=');
-    if (k.startsWith('rivals.')) {
+    if (k.startsWith('holy.')) {
+      const key = k.slice(5);
+      if (!(key in HOLY)) throw new Error(`unknown HOLY key ${key}`);
+      (HOLY as Record<string, number>)[key] = Number(v);
+    } else if (k.startsWith('cost.')) {
+      const key = k.slice(5);
+      const map: Record<string, [number, string]> = {
+        shrineWood: [SHRINE_TYPE, 'wood'], shrineStone: [SHRINE_TYPE, 'stone'], shrineUpkeepWood: [SHRINE_TYPE, 'upkeepWood'], shrineUpkeepStone: [SHRINE_TYPE, 'upkeepStone'], shrineYears: [SHRINE_TYPE, 'years'],
+        templeWood: [TEMPLE_TYPE, 'wood'], templeStone: [TEMPLE_TYPE, 'stone'], templeUpkeepWood: [TEMPLE_TYPE, 'upkeepWood'], templeUpkeepStone: [TEMPLE_TYPE, 'upkeepStone'], templeYears: [TEMPLE_TYPE, 'years'],
+      };
+      if (!(key in map)) throw new Error(`unknown cost key ${key}`);
+      (BUILDINGS[map[key][0]] as Record<string, unknown>)[map[key][1]] = Number(v);
+    } else if (k.startsWith('rivals.')) {
       const key = k.slice(7);
       if (!(key in RIVALS)) throw new Error(`unknown RIVALS key ${key}`);
       (RIVALS as Record<string, number>)[key] = Number(v);

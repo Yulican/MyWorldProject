@@ -37,6 +37,7 @@ import {
 import { GOV_TUNING } from './taxes';
 import { L, LEVERS } from './leaders';
 import { MIL } from './military';
+import { HOLY, WORSHIP } from './holy';
 import type { Simulation } from './simulation';
 import { SUPPLY_KINDS, supplySums, type SupplyModifier } from './supply';
 import { MONEY_PER_ADULT, PROVISIONS_MAX, TRADE_GOODS, TRADE_GOOD_NAMES, TradeGood, WORKSHOP_OF, buildTradeRoad, isCoast, provisionModifiers, sendMerchants, updateTradeBuildings, updateTradeNeeds, wantedTradeBuilding } from './trade';
@@ -117,7 +118,7 @@ export const EXPAND_MIN_CONNECTION = -15;
 const SATISFACTION_FIRST_BELOW = 5;
 
 /** Lever `k` of the people that owns `cell` (leaders.ts). */
-function leaderLever(sim: Simulation, cell: number, k: number): number {
+export function leaderLever(sim: Simulation, cell: number, k: number): number {
   return sim.leaders.lev[sim.world.owner[cell] * LEVERS + k];
 }
 
@@ -280,7 +281,7 @@ function netFast(sim: Simulation, cell: number, material: number, extraA: number
 }
 
 /** Yearly wood and stone left after upkeep, with up to two extra standing types. */
-function netWith(sim: Simulation, cell: number, material: number, extraA: number, extraB: number): number {
+export function netWith(sim: Simulation, cell: number, material: number, extraA: number, extraB: number): number {
   const good = material === Material.Wood ? Good.Wood : Good.Stone;
   return harvestWith(sim, cell, good, extraA, extraB) - upkeepWith(sim, cell, material, extraA, extraB);
 }
@@ -359,6 +360,7 @@ function runCellEconomy(sim: Simulation, c: number, yearEnd: boolean): boolean {
         economy.work[s] = 0;
         economy.unpaid[s] = 0;
         supplyChanged = true;
+        if (HOLY.on === 1) WORSHIP.built(sim, c, s);
       }
     } else if (st === SlotState.Standing && yearEnd && s < c * sim.economy.slots + sim.economy.half) {
       // The government keeps up its own buildings (government.ts).
@@ -377,6 +379,7 @@ function runCellEconomy(sim: Simulation, c: number, yearEnd: boolean): boolean {
         economy.state[s] = SlotState.Ruin;
         economy.unpaid[s] = 0;
         supplyChanged = true;
+        if (HOLY.on === 1) WORSHIP.ruin(sim, s);
       }
     }
   }
@@ -397,7 +400,13 @@ function runCellEconomy(sim: Simulation, c: number, yearEnd: boolean): boolean {
     // A leader after wealth has trade buildings built first (lever tradeFirst), before growth and comfort.
     const tradeFirst = !busy && yearEnd && leaderLever(sim, c, L.tradeFirst) > 0 && planTrade(sim, c);
     const started = tradeFirst || (!busy && (planDeposit(sim, c) || (moodFirst ? planSatisfaction(sim, c) || planBuilding(sim, c) : planBuilding(sim, c) || planSatisfaction(sim, c))));
-    if (started || (!busy && yearEnd && planTrade(sim, c))) supplyChanged = true;
+    const begun = started || (!busy && yearEnd && planTrade(sim, c));
+    if (begun) supplyChanged = true;
+    // Faith (Requirement Religion 18): after basic needs, comfort and trade; the temple's work goes on while the shrine stands.
+    if (HOLY.on === 1) {
+      WORSHIP.work(sim, c);
+      if (!begun && !busy && WORSHIP.plan(sim, c, yearEnd)) supplyChanged = true;
+    }
     if (sim.trade.merchants[c] > 0) {
       sendMerchants(sim, c);
       buildTradeRoad(sim, c, Math.floor(sim.tick / (STEPS_PER_YEAR * 13)));
@@ -865,7 +874,7 @@ function seatSlot(sim: Simulation, cell: number): number | null {
 }
 
 /** Pays a building (or the repair of the ruin in `slot`) and starts the work; -1 = a new building in a free slot. */
-function startConstruction(sim: Simulation, cell: number, slot: number, type: number): boolean {
+export function startConstruction(sim: Simulation, cell: number, slot: number, type: number): boolean {
   const { economy } = sim;
   const b = BUILDINGS[type];
   const share = (slot >= 0 ? REPAIR_SHARE : 1) * leaderLever(sim, cell, L.buildCost);

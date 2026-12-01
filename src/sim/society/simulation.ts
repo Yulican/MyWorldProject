@@ -75,6 +75,7 @@ import {
 } from './diplomacy';
 import { advanceRivals, createGods, rivalYear, type Gods } from './gods';
 import { probe } from './religionProbe';
+import './worship';
 import { addedInhabitant, createReligions, faithStep, initReligions, religionYearStep, resetFaithCiv, type Religions } from './religion';
 import { createMandate, resetMandateCiv, type Mandate } from './mandate';
 import { allocateSlot, createPopulation, releaseSlot, type Population } from './population';

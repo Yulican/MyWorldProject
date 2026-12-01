@@ -1,4 +1,4 @@
-save version 4
+save version 5
 sim.baseSupply: Float32Array
 sim.believers: number
 sim.biomes.changes: number
@@ -390,6 +390,38 @@ sim.religion.herRebelled: Uint8Array
 sim.religion.hexOwn: Uint8Array
 sim.religion.hexRel: Uint8Array
 sim.religion.hexShare: Uint8Array
+sim.religion.holy.att: Uint8Array
+sim.religion.holy.builtYear: Int32Array
+sim.religion.holy.creedAdd: Float32Array
+sim.religion.holy.fadeF: Float32Array
+sim.religion.holy.hit: Int16Array
+sim.religion.holy.holdF: Float32Array
+sim.religion.holy.ibRel: Int8Array
+sim.religion.holy.ibShare: Float32Array
+sim.religion.holy.idolRuin: Uint8Array
+sim.religion.holy.pullF: Float32Array
+sim.religion.holy.pullR: Uint8Array
+sim.religion.holy.rng: rng
+sim.religion.holy.settlements: Int16Array
+sim.religion.holy.slot: Uint8Array
+sim.religion.holy.stats.capBound: number
+sim.religion.holy.stats.lostAttendance: number
+sim.religion.holy.stats.msPlan: number
+sim.religion.holy.stats.msYear: number
+sim.religion.holy.stats.planCalls: number
+sim.religion.holy.stats.repairs: number
+sim.religion.holy.stats.ruinsIdolShrine: number
+sim.religion.holy.stats.ruinsIdolTemple: number
+sim.religion.holy.stats.ruinsUpkeep: number
+sim.religion.holy.stats.shrinesBegun: number
+sim.religion.holy.stats.shrinesBuilt: number
+sim.religion.holy.stats.templesBuilt: number
+sim.religion.holy.stats.upgradesBegun: number
+sim.religion.holy.stats.upgradesLost: number
+sim.religion.holy.stats: object
+sim.religion.holy.temples: Int16Array
+sim.religion.holy.up: Float32Array
+sim.religion.holy: object
 sim.religion.holyRel: Int16Array
 sim.religion.holyWar: Uint8Array
 sim.religion.lastCell: Int32Array

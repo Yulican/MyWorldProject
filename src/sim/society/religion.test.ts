@@ -481,7 +481,7 @@ test('what the app reads: the Faiths panel, a people\'s faith, a hex\'s faith', 
   const h = hexFaith(sim, civ.capital)!;
   assert.ok(h.religions.length >= 1);
   assert.equal(sim.religion.hexRel[civ.capital], h.religions[0].religion);
-  assert.equal(TRAIT_COUNT, 38);
+  assert.equal(TRAIT_COUNT, 39);
 });
 
 test('important faith entries point at a hex: a daughter won by rebellion, a religion without its founder people (Go to)', () => {

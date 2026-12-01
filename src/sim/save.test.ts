@@ -134,7 +134,7 @@ test('a save of the format before religion step 2 (version 3: 7 trait slots, no 
   new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).setUint32(4, 3, true);
   const r = deserializeWorld(bytes);
   assert.ok(!r.ok && r.error.code === 'version' && r.error.version === 3);
-  assert.equal(SAVE_VERSION, 4);
+  assert.ok(SAVE_VERSION >= 4);
 });
 
 test('rival gods and stacked effects continue identically (religion step 2: god state, Faith, charges, stacks, counters)', () => {

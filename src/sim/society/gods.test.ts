@@ -101,16 +101,17 @@ test('stack factor f(k) = 1 + 0.5 log2 k, without a maximum', () => {
   assert.equal(STACK_MAX, 65535);
 });
 
-test('the pool: 38 traits in 10 themes (4 each, Lore and Guilds 3), 21 exclusion pairs that hold both ways', () => {
-  assert.equal(TRAIT_COUNT, 38);
-  assert.equal(TRAITS.length, 39);
+test('the pool: 39 traits in 10 themes (4 each, Guilds 3; Idol Breakers is the 4th of Lore), 24 exclusion pairs that hold both ways', () => {
+  assert.equal(TRAIT_COUNT, 39);
+  assert.equal(TRAITS.length, 40);
   assert.equal(THEMES.length, 10);
   const perTheme = THEMES.map((_, k) => TRAITS.slice(1).filter((t) => t.theme === k).length);
-  assert.deepEqual(perTheme, [4, 4, 4, 4, 4, 4, 4, 4, 3, 3]);
+  assert.deepEqual(perTheme, [4, 4, 4, 4, 4, 4, 4, 4, 4, 3]);
   assert.equal(Trait.CrusaderBanners, 25);
   assert.equal(Trait.MisersFaith, 38);
+  assert.equal(Trait.IdolBreakers, 39);
   assert.equal(TRAITS[Trait.OraclesCounsel].name, "Oracle's Counsel");
-  assert.equal(EXCLUDE.length, 21);
+  assert.equal(EXCLUDE.length, 24);
   const sim = grown();
   const st = sim.religion;
   for (const [a, b] of EXCLUDE) {

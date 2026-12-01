@@ -42,8 +42,8 @@ import type { Simulation } from './society/simulation';
 // state fingerprint test in save.test.ts fails until it is bumped. A save of
 // another version is refused (SaveError 'version'), never loaded half.
 
-/** Format version of save games; see above for when to bump it. */
-export const SAVE_VERSION = 4;
+/** Format version of save games; see above for when to bump it. 5: shrines and temples, Idol Breakers (religion.holy, 39 trait slots, 15 event kinds). */
+export const SAVE_VERSION = 5;
 export const SAVE_MAGIC = 0x5653574d; // "MWSV" read as a little-endian u32
 export const SAVE_HEADER_BYTES = 24;
 
