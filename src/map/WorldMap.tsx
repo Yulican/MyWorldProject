@@ -44,6 +44,7 @@ import { SELECTION_COLOR } from './palette';
 import type { MapModeData } from './mapModes';
 import {
   buildTerritoryOverview,
+  holyShown,
   modeDims,
   renderTerritoryTile,
   TERRITORY_TILE_RESOLUTION,
@@ -644,6 +645,7 @@ const TileLayer = memo(function TileLayer({ world, layers, listener, restListene
       ),
     [world, layers, scales, onReady, territory],
   );
+  const territoryScales = useMemo(() => scales.map((s) => s * TERRITORY_TILE_RESOLUTION), [scales]);
   const territoryTiles = useMemo(
     () =>
       new TileImages(
@@ -657,6 +659,8 @@ const TileLayer = memo(function TileLayer({ world, layers, listener, restListene
             territory.civColor,
             territory.war,
             modeDims(territory.mode.data),
+            // Shrines and temples only in Political, from tier 1 (the tier of zoom ×2, Requirement Religion 18.4).
+            holyShown(territory.mode.data) && territoryScales.indexOf(px) >= 1,
           );
         },
         (chunk) =>
@@ -667,14 +671,15 @@ const TileLayer = memo(function TileLayer({ world, layers, listener, restListene
             territory.civColor,
             territory.war,
             modeDims(territory.mode.data),
+            holyShown(territory.mode.data),
           ),
-        scales.map((s) => s * TERRITORY_TILE_RESOLUTION),
+        territoryScales,
         onReady,
         // Out-of-view tiles are kept through snapshots (see TileImages.invalidate): a smaller budget than the terrain's.
         TERRITORY_BUDGET_BYTES,
         'territory',
       ),
-    [world, layers, scales, onReady, territory],
+    [world, layers, territoryScales, onReady, territory],
   );
   useEffect(() => () => terrainTiles.dispose(), [terrainTiles]);
   useEffect(() => () => territoryTiles.dispose(), [territoryTiles]);

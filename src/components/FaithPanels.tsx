@@ -18,6 +18,7 @@ import {
 } from '../sim';
 import { RELIGION_COLORS } from '../map/palette';
 import { colors, spacing } from '../theme';
+import { holyCountText, holyTraitLines } from '../utils/holyText';
 
 // The faith panels (Requirement Religion 9, Mandat 9): the world's religions ("Faiths" button), a people's
 // "Faith ›" and "Mandate ›" from the peoples panel. What they show is read from the simulation once per year
@@ -115,6 +116,7 @@ function ReligionBlock({ religion: r, focused, expanded, onPress }: { religion: 
       <Text style={styles.muted}>
         {r.peoples.length > 0 ? r.peoples.map((p) => `${p.name} ${pct(p.share)}`).join(' · ') : 'No people follows it yet'}
       </Text>
+      <Text style={styles.muted}>{holyCountText(r.temples, r.shrines)}</Text>
       <Text style={styles.muted}>
         {r.traits.length > r.slots ? `Traits ${r.traits.length} (${r.slots} slots, ${r.traits.length - r.slots} more from the gods)` : `Traits ${r.traits.length}/${r.slots}`}
         {r.traits.length < r.slots ? ` · next trait in ${r.yearsToNextTrait} year${r.yearsToNextTrait === 1 ? '' : 's'}` : ''}
@@ -133,6 +135,11 @@ function ReligionBlock({ religion: r, focused, expanded, onPress }: { religion: 
             </Text>
             {t.effects.map((e, i) => (
               <Text key={i} style={styles.effect}>
+                {e}
+              </Text>
+            ))}
+            {holyTraitLines(t.id, t.level).map((e, i) => (
+              <Text key={`h${i}`} style={styles.effect}>
                 {e}
               </Text>
             ))}
@@ -192,6 +199,10 @@ function FaithBlock({ faith, people }: { faith: CivFaithInfo; people: string }) 
       <Text style={styles.line}>
         Creed {signed(faith.creed, 1)}
         <Text style={styles.muted}>{'  '}the part “Creed” of satisfaction in every settlement (at most ±{RELIGION.creedCap})</Text>
+      </Text>
+      <Text style={styles.line}>
+        {holyCountText(faith.temples, faith.shrines)}
+        <Text style={styles.muted}>{'  '}standing in their land</Text>
       </Text>
       <Text style={styles.section}>Religions</Text>
       {faith.shares.length === 0 && <Text style={styles.muted}>Nobody believes in a religion.</Text>}

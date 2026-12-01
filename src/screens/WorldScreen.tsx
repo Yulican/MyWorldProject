@@ -26,6 +26,7 @@ import {
   hexEconomy,
   hexEffects,
   hexFaith,
+  hexHoly,
   hexLoyalty,
   hexMilitary,
   hexSatisfaction,
@@ -344,6 +345,7 @@ export function WorldScreen() {
             biomeTrend={isWaterBiome(sim.world.biome[panel.cell]) ? null : hexBiome(sim, panel.cell)}
             faith={hexFaith(sim, panel.cell)}
             loyalty={hexLoyalty(sim, panel.cell)}
+            holy={hexHoly(sim, panel.cell)}
             onClose={closePanel}
           />
         )}

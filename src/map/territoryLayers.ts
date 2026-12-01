@@ -8,9 +8,10 @@ import {
 } from '@shopify/react-native-skia';
 import { DIRECTION_COUNT, DIRECTION_OFFSETS, hexCenterX, hexCenterY, isWaterBiome, type World } from '../sim';
 import { HEX_PX } from './mapGeometry';
+import { HolyLook, codeKind, codeLook, codeReligion } from './holyCode';
 import { MODES, MapModeId, type MapModeData } from './mapModes';
 import { BuilderSet, keptBuilder, sharedFillPaint, sharedStrokePaint } from './paints';
-import { MODE_ICON_ALPHA, withAlpha } from './palette';
+import { MODE_ICON_ALPHA, RELIGION_COLORS, withAlpha } from './palette';
 import { cellsInRange, drawModeOverview, plainCopy, renderTileWith, tileCells, type WorldLayers } from './worldPicture';
 
 /**
@@ -41,6 +42,9 @@ const WAR_COLOR = '#e01e1e';
 const FIRE_TINT = 'rgba(255,96,16,0.35)';
 const FIRE_COLOR = '#ff7a1a';
 const FIRE_CORE = '#ffd23f';
+/** Shrines and temples (Requirement Religion 18.4): unattended grey, under construction pale. */
+const HOLY_GREY = '#a7a299';
+const HOLY_WORKS = 'rgba(244,238,224,0.75)';
 
 /**
  * The war as the map draws it (a copy taken with each society snapshot, see
@@ -54,7 +58,17 @@ export type MapWar = {
   readonly burning: Uint8Array;
   /** Per people id the mother of a vassal (Requirement Mandat 7), 0 none. Optional for callers without vassals. */
   readonly vassal?: Uint8Array;
+  /** Per cell the shrine or temple (map/holyCode.ts), 0 none. Optional for callers without them. */
+  readonly holy?: Uint8Array;
 };
+
+/**
+ * Shrines and temples are drawn only in the Political mode (Requirement Religion 18.4), and only from zoom tier 1
+ * on (the tier zoom ×2 is drawn at), see renderTerritoryTile's `holyIcons`.
+ */
+export function holyShown(mode: MapModeData | undefined): boolean {
+  return mode === undefined || mode.id === MapModeId.Political;
+}
 
 /** Whether a map mode fills hexes: territories then lose their tint and their icons are dimmed (Requirement Kartenmodi 3). */
 export function modeDims(mode: MapModeData | undefined): boolean {
@@ -130,12 +144,15 @@ export function territoryTileSignature(
   colorOf: (civ: number) => string,
   war: MapWar,
   dimmed = false,
+  holyIcons = false,
 ): number {
   let h = 0x811c9dc5;
   const mix = (v: number) => {
     h = Math.imul(h ^ v, 0x01000193);
   };
   mix(dimmed ? 1 : 0);
+  mix(holyIcons ? 1 : 0);
+  const holy = holyOf(world, war, holyIcons);
   for (const { cells } of tileCells(world, chunk, chunkCols)) {
     for (let i = 0; i < cells.length; i++) {
       const c = cells[i];
@@ -154,6 +171,7 @@ export function territoryTileSignature(
       mix(war.siege[c]);
       mix(world.harbors[c]);
       mix(world.seats[c]);
+      if (holy) mix(holy[c]);
       const color = colorOf(owner);
       for (let k = 1; k < color.length; k++) mix(color.charCodeAt(k));
       const mother = war.vassal ? war.vassal[owner] : 0;
@@ -165,6 +183,11 @@ export function territoryTileSignature(
     }
   }
   return h >>> 0;
+}
+
+/** The shrine and temple bytes to draw, if shown and taken from this world. */
+function holyOf(world: World, war: MapWar, shown: boolean): Uint8Array | undefined {
+  return shown && war.holy && war.holy.length === world.cellCount ? war.holy : undefined;
 }
 
 /** Bit d set when the hex's border towards direction d is dashed: its people opened their borders to the neighbor's. */
@@ -203,12 +226,16 @@ export function renderTerritoryTile(
   colorOf: (civ: number) => string,
   war: MapWar,
   dimmed = false,
+  holyIcons = false,
 ): SkImage | null {
   const settled = tileCells(world, chunk, chunkCols).some(({ cells }) =>
     cells.some((c) => world.owner[c] !== 0 || world.roads[c] !== 0 || world.ruins[c] !== 0 || war.burning[c] !== 0),
   );
   if (!settled) return null;
-  return renderTileWith(world, chunk, chunkCols, pxPerUnit, [(canvas, cells) => drawTerritory(canvas, world, cells, colorOf, war, dimmed)]);
+  const holy = holyOf(world, war, holyIcons);
+  return renderTileWith(world, chunk, chunkCols, pxPerUnit, [
+    (canvas, cells) => drawTerritory(canvas, world, cells, colorOf, war, dimmed, holy),
+  ]);
 }
 
 /**
@@ -236,6 +263,10 @@ const capitalFlagPath = keptBuilder();
 const fireTintPath = keptBuilder();
 const flamePath = keptBuilder();
 const flameCorePath = keptBuilder();
+/** Shrine and temple fills: per attended religion, grey (unattended), pale (being built); ruins go with the ruin path. */
+const holyPaths = new BuilderSet<number>();
+const holyGreyPath = keptBuilder();
+const holyWorksPath = keptBuilder();
 
 function drawTerritory(
   canvas: SkCanvas,
@@ -244,6 +275,7 @@ function drawTerritory(
   colorOf: (civ: number) => string,
   war: MapWar,
   dimmed = false,
+  holy?: Uint8Array,
 ) {
   const tints = tintPaths;
   const borders = borderPaths;
@@ -266,6 +298,9 @@ function drawTerritory(
   const flames = flamePath();
   const flameCores = flameCorePath();
   let fires = 0;
+  const holyGrey = holyGreyPath();
+  const holyWorks = holyWorksPath();
+  let holies = 0;
   const pathFor = (paths: BuilderSet<number>, civ: number) => paths.get(civ);
 
   for (let i = 0; i < cells.length; i++) {
@@ -365,6 +400,10 @@ function drawTerritory(
       addFlag(poles, seatFlags, x, y, false);
       seats++;
     }
+    if (holy && holy[c] !== 0) {
+      addHolyIcon(holy[c], ruins, holyGrey, holyWorks, outlines, x, y);
+      holies++;
+    }
     // City tier from the core (share of used slots): 0 tribe dot, 1 small, 2 big city.
     const level = world.cityTier[c];
     if (level > 0) {
@@ -387,6 +426,11 @@ function drawTerritory(
   dots.drawAll((civ, path) =>
     canvas.drawPath(path.detach(), sharedFillPaint(dimmed ? withAlpha(colorOf(civ), MODE_ICON_ALPHA) : colorOf(civ))),
   );
+  if (holies > 0) {
+    holyPaths.drawAll((r, path) => canvas.drawPath(path.detach(), sharedFillPaint(RELIGION_COLORS[r % RELIGION_COLORS.length])));
+    canvas.drawPath(holyGrey.detach(), sharedFillPaint(HOLY_GREY));
+    canvas.drawPath(holyWorks.detach(), sharedFillPaint(HOLY_WORKS));
+  }
   canvas.drawPath(outlines.detach(), sharedStrokePaint(dimmed ? OUTLINE_DIM : OUTLINE_COLOR, HEX_PX * 0.05));
   canvas.drawPath(poles.detach(), sharedStrokePaint(OUTLINE_COLOR, HEX_PX * 0.05));
   canvas.drawPath(anchors.detach(), sharedStrokePaint(dimmed ? ANCHOR_DIM : ANCHOR_COLOR, HEX_PX * 0.07));
@@ -398,6 +442,94 @@ function drawTerritory(
     canvas.drawPath(flames.detach(), sharedFillPaint(FIRE_COLOR));
     canvas.drawPath(flameCores.detach(), sharedFillPaint(FIRE_CORE));
   }
+}
+
+/**
+ * A shrine (a spire) or a temple (a gable on three columns) in the hex's lower left (Requirement Religion 18.4):
+ * filled in the attended religion's color, grey when unattended, pale while being built or repaired; a ruin is a
+ * broken stub in the ruins' color. Every look has the dark outline.
+ */
+function addHolyIcon(
+  code: number,
+  ruins: SkPathBuilder,
+  grey: SkPathBuilder,
+  works: SkPathBuilder,
+  outlines: SkPathBuilder,
+  x: number,
+  y: number,
+) {
+  const look = codeLook(code);
+  const fill =
+    look === HolyLook.Attended
+      ? holyPaths.get(codeReligion(code))
+      : look === HolyLook.Unattended
+        ? grey
+        : look === HolyLook.Works
+          ? works
+          : ruins;
+  const temple = codeKind(code) === 2;
+  const u = HEX_PX * 0.11;
+  const hx = x - HEX_PX * 0.42;
+  const base = y + HEX_PX * 0.62;
+  if (look === HolyLook.Ruin) {
+    // Broken: the spire's lower part, or two columns of different height on the base.
+    if (temple) {
+      addHolyRect(fill, outlines, hx - u * 1.5, base - u * 0.5, u * 3, u * 0.5);
+      addHolyRect(fill, outlines, hx - u * 1.2, base - u * 2.2, u * 0.6, u * 1.7);
+      addHolyRect(fill, outlines, hx + u * 0.6, base - u * 1.3, u * 0.6, u * 0.8);
+    } else {
+      addSpire(fill, hx, base, u, 0.55);
+      addSpire(outlines, hx, base, u, 0.55);
+    }
+    return;
+  }
+  if (!temple) {
+    addSpire(fill, hx, base, u, 1);
+    addSpire(outlines, hx, base, u, 1);
+    return;
+  }
+  // Base, three columns, gable.
+  addHolyRect(fill, outlines, hx - u * 1.6, base - u * 0.5, u * 3.2, u * 0.5);
+  for (let k = -1; k <= 1; k++) addHolyRect(fill, outlines, hx + k * u * 1.05 - u * 0.3, base - u * 2.2, u * 0.6, u * 1.7);
+  addGable(fill, hx, base - u * 2.2, u);
+  addGable(outlines, hx, base - u * 2.2, u);
+}
+
+function addGable(path: SkPathBuilder, x: number, y: number, u: number) {
+  path.moveTo(x - u * 1.7, y);
+  path.lineTo(x + u * 1.7, y);
+  path.lineTo(x, y - u * 1.1);
+  path.close();
+}
+
+/** A spire standing on `base`, cut at `share` of its height with a jagged top (a ruin's stub) below 1. */
+function addSpire(path: SkPathBuilder, x: number, base: number, u: number, share: number) {
+  const w = u * 0.9;
+  const top = base - u * 3.4 * share;
+  path.moveTo(x - w, base);
+  path.lineTo(x + w, base);
+  if (share < 1) {
+    const half = w * (1 - share);
+    path.lineTo(x + half, top);
+    path.lineTo(x - half * 0.2, top + u * 0.35);
+    path.lineTo(x - half, top);
+  } else {
+    path.lineTo(x, top);
+  }
+  path.close();
+}
+
+function addHolyRect(fill: SkPathBuilder, outlines: SkPathBuilder, x: number, y: number, w: number, h: number) {
+  addRectPath(fill, x, y, w, h);
+  addRectPath(outlines, x, y, w, h);
+}
+
+function addRectPath(path: SkPathBuilder, x: number, y: number, w: number, h: number) {
+  path.moveTo(x, y);
+  path.lineTo(x + w, y);
+  path.lineTo(x + w, y + h);
+  path.lineTo(x, y + h);
+  path.close();
 }
 
 /** A flame in the hex's upper right: an outer tongue and a yellow core. */

@@ -22,6 +22,7 @@ import {
   type HexBiome,
   type HexEconomy,
   type HexFaith,
+  type HexHoly,
   type HexLoyalty,
   type HexMilitary,
   type HexSatisfaction,
@@ -33,6 +34,7 @@ import { FIRST_LUXURY, LUXURY_COUNT, STORED_COUNT } from '../sim/society/buildin
 import { TROOP_GOOD } from '../sim/society/military';
 import { colors, spacing } from '../theme';
 import { effectLabel, effectTime } from '../utils/godEffectText';
+import { hexHolyText } from '../utils/holyText';
 
 type Props = {
   world: World;
@@ -64,6 +66,8 @@ type Props = {
   faith?: HexFaith | null;
   /** The settlement's loyalty and its parts (Mandate, see hexLoyalty); null if none. */
   loyalty?: HexLoyalty | null;
+  /** The shrine or temple on the hex (Requirement Religion 18.4, see hexHoly); null if none. */
+  holy?: HexHoly | null;
   onClose: () => void;
 };
 
@@ -78,7 +82,7 @@ function biomeText(b: HexBiome): string {
  * Info about one hex. Starts as a slim bar with the key facts so the map
  * stays usable; tapping the bar expands it to all stats.
  */
-export function HexInfoPanel({ world, cell, civName, civNameAt, supply, economy, satisfaction, military, strategic, war, god, biomeTrend, faith, loyalty, onClose }: Props) {
+export function HexInfoPanel({ world, cell, civName, civNameAt, supply, economy, satisfaction, military, strategic, war, god, biomeTrend, faith, loyalty, holy, onClose }: Props) {
   const [expanded, setExpanded] = useState(false);
   const col = cell % world.width;
   const row = Math.floor(cell / world.width);
@@ -239,10 +243,11 @@ export function HexInfoPanel({ world, cell, civName, civNameAt, supply, economy,
             </>
           )}
 
-          {faith && faith.religions.length > 0 && (
+          {((faith && faith.religions.length > 0) || holy) && (
             <>
               <Text style={styles.section}>Faith</Text>
-              {faith.religions.map((r) => (
+              {holy && <Text style={styles.note}>{hexHolyText(holy)}</Text>}
+              {faith?.religions.map((r) => (
                 <Row key={r.religion} label={r.name} value={`${r.believers} of ${faith.people} · ${percent(r.share)}`} />
               ))}
             </>

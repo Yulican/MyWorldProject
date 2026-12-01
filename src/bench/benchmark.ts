@@ -6,8 +6,8 @@
  * Scenarios: the same swipes over young worlds (a single tribe), over worlds
  * simulated for 300 years first (many peoples, territories, roads and
  * cities), over such worlds where every settled hex is a big city and free
- * land next to them has ruins (the most icons the map can show, see
- * fillBuildings.ts), over such worlds where every settlement but the
+ * land next to them has ruins, a shrine or temple in every city (the most
+ * icons the map can show, see fillBuildings.ts), over such worlds where every settlement but the
  * capitals rose up (the most peoples and borders, see stirUnrest.ts), where
  * every settlement trades (openTrade.ts), where every people opened its
  * borders to every other and trades freely (dashed borders, merchants
@@ -23,7 +23,8 @@
  * and where the map mode goes through all modes and sub-modes during the
  * swipes (colors and numbers in the tiles; modeCycle.ts), and where all 16
  * religion slots are taken, the largest realms have vassals and countdowns
- * run, shown in the Faith, Loyalty and Political modes (spreadFaiths.ts).
+ * run and every settlement has a shrine, every capital a temple, shown in the
+ * Faith, Loyalty and Political modes (spreadFaiths.ts).
  * All other scenarios run in the Political mode.
  */
 export const SCENARIOS: Record<

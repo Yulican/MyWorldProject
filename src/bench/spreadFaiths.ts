@@ -11,11 +11,13 @@ import {
   endWar,
   hexDistance,
   livingCivilizations,
+  placeHoly,
   pullPrice,
   rivalGod,
   stepSimulation,
   type Simulation,
 } from '../sim';
+import { updateCellSupply } from '../sim/society/economy';
 import { makeVassal, mandateRealm } from '../sim/society/mandate';
 import { startRebellionCells } from '../sim/society/rebellion';
 import { MapModeId, type MapMode } from '../map/mapModes';
@@ -32,7 +34,8 @@ import { MapModeId, type MapMode } from '../map/mapModes';
 // borders), and in the next realms the far half of the settlements turns
 // restless at loyalty 20, so their countdowns run (the Mandate's own check
 // starts them). During the swipes the map shows Faith · Religions, then
-// Loyalty (countdown rings, restless frames), then Political (vassal borders).
+// Loyalty (countdown rings, restless frames), then Political (vassal borders,
+// and a shrine in every settlement, a temple in every capital: Requirement Religion 18.5).
 
 /** Loyalty the restless settlements are set to (well below the threshold 45; it rises at most 2 a year). */
 const RESTLESS_LOYALTY = 20;
@@ -149,8 +152,20 @@ export function spreadFaiths(sim: Simulation): void {
       }
     }
   }
+  // 4. Shrines and temples (Requirement Religion 18.5): a shrine in every settlement, a temple in every capital,
+  // in a free slot or else the last one (its supply follows).
+  placeShrinesEverywhere(sim);
   sim.mandate.version++;
   sim.snapshotVersion++;
   const quarter = TICKS_PER_YEAR / 4;
   for (let t = 0; t < quarter && !sim.gameOver; t++) stepSimulation(sim);
+}
+
+/** A standing shrine in every settlement and a temple in every capital (forced into the last slot if none is free). */
+export function placeShrinesEverywhere(sim: Simulation): void {
+  const w = sim.world;
+  for (let c = 0; c < w.cellCount; c++) {
+    if (sim.cellPop[c] <= 0 || w.owner[c] === 0) continue;
+    if (placeHoly(sim, c, sim.civs[w.owner[c]]?.capital === c, true)) updateCellSupply(sim, c);
+  }
 }

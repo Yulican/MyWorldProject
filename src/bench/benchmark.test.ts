@@ -55,22 +55,31 @@ test('the cities scenario fills every settled hex with buildings and puts ruins 
   const { createSimulation, generateWorld, TICKS_PER_YEAR, stepSimulation } = await import('../sim');
   const { fillWithBuildings } = await import('./fillBuildings');
   const { usableSlots } = await import('../sim/society/economy');
-  const { CityTier } = await import('../sim/society/buildings');
+  const { CityTier, SHRINE_TYPE, TEMPLE_TYPE } = await import('../sim/society/buildings');
+  const { HolyKind, holyKind } = await import('../sim');
   const sim = createSimulation(generateWorld({ seed: 5 }));
   for (let t = 0; t < 60 * TICKS_PER_YEAR; t++) stepSimulation(sim);
   fillWithBuildings(sim);
-  const { world } = sim;
+  const { world, economy } = sim;
   let cities = 0;
   let ruins = 0;
+  let temples = 0;
   for (let c = 0; c < world.cellCount; c++) {
     if (sim.cellPop[c] > 0) {
       assert.equal(world.buildings[c], usableSlots(sim, c), 'every slot the hex has');
       assert.equal(world.cityTier[c], CityTier.BigCity, 'every settlement a big city');
+      // A shrine or temple in every settlement, exactly one (Requirement Religion 18.5).
+      assert.notEqual(holyKind(sim, c), HolyKind.None, 'a shrine or temple');
+      let holy = 0;
+      for (let s = c * economy.slots, k = 0; k < economy.slots; s++, k++) if (economy.type[s] === SHRINE_TYPE || economy.type[s] === TEMPLE_TYPE) holy++;
+      assert.equal(holy, 1, 'one shrine or temple per hex');
+      if (holyKind(sim, c) === HolyKind.Temple) temples++;
       cities++;
     }
     if (world.ruins[c] > 0) ruins++;
   }
   assert.ok(cities > 0 && ruins > 0);
+  assert.ok(temples > 0, 'temples in the seats');
   assert.equal(SCENARIOS.cities.buildings, true);
 });
 
@@ -167,8 +176,9 @@ test('the government scenario puts up seats and government buildings everywhere 
 test('the war scenario puts peoples at war in pairs with as many armies as the caps allow and sieges, two blocks of allies', async () => {
   const { ArmyState, createSimulation, generateWorld, stepSimulation, TICKS_PER_YEAR, WAR } = await import('../sim');
   const { declareWarsEverywhere } = await import('./declareWars');
-  // Seed 4 (with religions and the Mandate seed 5's attackers field no army at their goal seats after the setup).
-  const sim = createSimulation(generateWorld({ seed: 4 }));
+  // Seed 8 (with shrines and temples seed 4's world ends at year 156 with 9 armies; with religions and the Mandate
+  // seed 5's attackers field no army at their goal seats after the setup).
+  const sim = createSimulation(generateWorld({ seed: 8 }));
   for (let t = 0; t < 300 * TICKS_PER_YEAR; t++) stepSimulation(sim);
   // A rebellion of the world's own history may run already.
   let rebelWarsBefore = 0;
@@ -355,6 +365,17 @@ test('the faiths scenario fills the religion slots and puts vassals and countdow
   assert.ok(alive > before + 2 && alive <= MAXR, `religions alive ${before} → ${alive}`);
   assert.ok(vassals > 0, `vassals ${vassals}`);
   assert.ok(countdowns > 0 && ringed > 1, `countdowns ${countdowns}, settlements in them ${ringed}`);
+  // Shrines everywhere, temples in the capitals (Requirement Religion 18.5).
+  const { HolyKind, holyKind, livingCivilizations } = await import('../sim');
+  let settlements = 0;
+  let holy = 0;
+  for (let c = 0; c < sim.world.cellCount; c++) {
+    if (sim.cellPop[c] <= 0) continue;
+    settlements++;
+    if (holyKind(sim, c) !== HolyKind.None) holy++;
+  }
+  assert.ok(holy >= 0.95 * settlements, `${holy} of ${settlements} settlements with a shrine or temple`);
+  for (const civ of livingCivilizations(sim)) assert.equal(holyKind(sim, civ.capital), HolyKind.Temple, `a temple in the ${civ.name}' capital`);
   assert.equal(SCENARIOS.faiths.faiths, true);
   assert.equal(scenarioFromUrl('myworld://benchmark?scenario=faiths'), 'faiths');
   const shown = new Set<number>();

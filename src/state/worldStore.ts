@@ -23,6 +23,7 @@ import {
   type World,
 } from '../sim';
 import type { ExtraArmies } from '../bench/armyDecoys';
+import { fillHolyCodes } from '../map/holyCode';
 import { MapModeId, POLITICAL, createModeData, fillModeData, modeKey, parseModeKey, type MapMode } from '../map/mapModes';
 import { countEvent, logWork, recordSimWork, workLogging } from './perfStats';
 
@@ -67,6 +68,8 @@ export const mapWar = {
   burning: new Uint8Array(0),
   /** Per people id: the mother of a vassal (Requirement Mandat 7), 0 for none: its borders are drawn double. */
   vassal: new Uint8Array(256),
+  /** Per cell the shrine or temple as the map draws it (map/holyCode.ts, Requirement Religion 18.4), 0 none. */
+  holy: new Uint8Array(0),
 };
 
 /**
@@ -156,6 +159,9 @@ function syncMapWar(sim: Simulation) {
   mapWar.siege.set(w.siege);
   // Burning hexes (Wild Fire) come with the same snapshot: the territory tiles draw them.
   mapWar.burning.set(sim.gacha.burning);
+  // Shrines and temples: kind, look and attended religion per hex, so the tiles match the snapshot.
+  if (mapWar.holy.length !== sim.world.cellCount) mapWar.holy = new Uint8Array(sim.world.cellCount);
+  fillHolyCodes(sim, mapWar.holy);
   const mothers = sim.mandate.vassalOf;
   for (let c = 0; c < mapWar.vassal.length; c++) mapWar.vassal[c] = c < mothers.length && mothers[c] > 0 ? mothers[c] : 0;
   // Benchmark only: siege-frame decoys on real seats of peoples at war (bench/armyDecoys.ts).
