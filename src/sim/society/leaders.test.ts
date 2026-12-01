@@ -433,12 +433,12 @@ test('the war roll and the threshold: Warmonger 40 %, Glory ×2 and 1.2×, cappe
 });
 
 test('a world of Pacifists declares no war; the same world with its usual leaders does', () => {
-  // Seed 7: 8 wars in 420 years with religions and the Mandate.
-  const usual = run(7, 420);
+  // Seed 8: 7 wars in 420 years with religions, the Mandate, shrines and temples (seed 7 stays at peace since shrines).
+  const usual = run(8, 420);
   assert.ok(usual.war.stats.declared > 0, 'wars with the usual leaders');
   let sim!: Simulation;
   withNumbers({ forceAttr: 2 }, () => {
-    sim = run(7, 420);
+    sim = run(8, 420);
   });
   assert.equal(sim.war.stats.declared, 0);
 });

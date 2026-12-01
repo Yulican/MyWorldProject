@@ -43,9 +43,9 @@ function runYears(sim: Simulation, years: number): void {
 }
 
 let grownCache: Simulation | null = null;
-/** Seed 4 at year 200: several peoples, religion 0 in more than one of them. */
+/** Seed 6 at year 200 (seed 4 ends early since shrines and temples): several peoples, religion 0 in more than one of them. */
 function grown(): Simulation {
-  const sim = createSimulation(generateWorld({ seed: 4 }));
+  const sim = createSimulation(generateWorld({ seed: 6 }));
   runYears(sim, 200);
   return sim;
 }
@@ -334,6 +334,9 @@ test('the leader\'s faith is the state faith: a first leader takes the capital\'
 test('Faith in trust (6a): same religion +4, foreign −8, kin by traits; Creed is the traits\' satisfaction by share, capped at ±8', () => {
   const sim = grown();
   const st = sim.religion;
+  // Creed of the traits alone: no shrines or temples (Requirement 18.2 adds theirs).
+  st.holy.slot.fill(0);
+  st.holy.creedAdd.fill(0);
   const [a, b] = livingCivilizations(sim).map((c) => c.id);
   sim.diplomacy.known[a * PAIRS + b] = 1;
   sim.diplomacy.known[b * PAIRS + a] = 1;

@@ -167,7 +167,7 @@ export const BUILDINGS: readonly BuildingType[] = [
   { name: 'Barracks', good: Good.Barracks, amount: 20, percent: 0, wood: 30, stone: 20, upkeepWood: 0, upkeepStone: 0, years: 2 },
   { name: 'Shooting range', good: Good.Range, amount: 20, percent: 0, wood: 30, stone: 10, upkeepWood: 0, upkeepStone: 0, years: 2 },
   { name: 'Stable', good: Good.Stable, amount: 20, percent: 0, wood: 30, stone: 15, upkeepWood: 0, upkeepStone: 0, years: 2 },
-  // Faith (Requirement Religion 18, starting values): built by planWorship (worship.ts), not by the growth plans. The temple replaces the shrine in its slot.
+  // Faith (Requirement Religion 18): built by planWorship (worship.ts), not by the growth plans. The temple replaces the shrine in its slot.
   { name: 'Shrine', good: Good.Shrine, amount: 0, percent: 0, wood: 15, stone: 10, upkeepWood: 0.5, upkeepStone: 0, years: 1 },
   { name: 'Temple', good: Good.Temple, amount: 0, percent: 0, wood: 30, stone: 60, upkeepWood: 0, upkeepStone: 2, years: 3 },
 ];
@@ -296,11 +296,15 @@ export function growSlots(eco: Economy, half: number): void {
   eco.half = half;
 }
 
-/** Slots of a hex's settlement part (0) or government part (1) that are taken: standing, being built, ruined or repaired. */
+/**
+ * Slots of a hex's settlement part (0) or government part (1) in use: one past the highest taken one (standing, being
+ * built, ruined or repaired). Usually the count of taken slots; a slot freed in between (a building smashed by Idol
+ * Breakers, Requirement Religion 18.6) leaves a gap the usable slots must still cover.
+ */
 export function takenSlots(eco: Economy, cell: number, part: number): number {
-  let n = 0;
-  for (let s = cell * eco.slots + part * eco.half, end = s + eco.half; s < end; s++) if (eco.state[s] !== SlotState.Empty) n++;
-  return n;
+  const first = cell * eco.slots + part * eco.half;
+  for (let s = first + eco.half - 1; s >= first; s--) if (eco.state[s] !== SlotState.Empty) return s - first + 1;
+  return 0;
 }
 
 /** Wood or stone a hex yields per year by foraging alone. */

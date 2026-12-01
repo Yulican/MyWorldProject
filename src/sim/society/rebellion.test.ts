@@ -29,9 +29,9 @@ function week(sim: Simulation): void {
   advanceWar(sim);
 }
 
-/** Seed 13 at year 200 (with dynamic biomes, religions and the Mandate; seed 11 would do too): no war yet; people 1 has its settlements in several road-joined groups around its capital. */
+/** Seed 11 at year 200 (with dynamic biomes, religions, the Mandate, shrines and temples; seed 13 did before shrines): no war yet; people 1 has its settlements in several road-joined groups around its capital. */
 function grown(): Simulation {
-  const sim = createSimulation(generateWorld({ seed: 13 }));
+  const sim = createSimulation(generateWorld({ seed: 11 }));
   runYears(sim, 200);
   assert.equal(sim.war.wars, 0);
   return sim;

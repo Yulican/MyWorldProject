@@ -37,10 +37,10 @@ import { TICKS_PER_YEAR, createSimulation, livingCivilizations, stepSimulation, 
 // 8 new levers.
 
 let grownBytes: Uint8Array | null = null;
-/** A fresh copy of world 4 after 200 years (several peoples and religions). */
+/** A fresh copy of world 6 after 200 years (several peoples and religions). */
 function grown(): Simulation {
   if (!grownBytes) {
-    const sim = createSimulation(generateWorld({ seed: 4 }));
+    const sim = createSimulation(generateWorld({ seed: 6 }));
     for (let t = 0; t < 200 * TICKS_PER_YEAR; t++) stepSimulation(sim);
     grownBytes = serializeWorld(sim);
   }

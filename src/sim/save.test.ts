@@ -13,6 +13,8 @@ import { makeVassal } from './society/mandate';
 import { ABILITY_COUNT, castAs } from './society/gacha';
 import { awaken } from './society/gods';
 import { livingCivilizations } from './society/simulation';
+import { Trait, religionYear } from './society/religion';
+import { placeHoly } from './society/worship';
 
 function run(sim: Simulation, years: number): void {
   for (let t = 0; t < years * TICKS_PER_YEAR && !sim.gameOver; t++) stepSimulation(sim);
@@ -53,7 +55,7 @@ let aged: Uint8Array | null = null;
 /** A 300-year world's save (built once; each test loads its own copy). */
 function agedSave(): Uint8Array {
   if (!aged) {
-    const sim = createSimulation(generateWorld({ seed: 4 }));
+    const sim = createSimulation(generateWorld({ seed: 6 }));
     run(sim, 300);
     aged = serializeWorld(sim);
   }
@@ -135,6 +137,44 @@ test('a save of the format before religion step 2 (version 3: 7 trait slots, no 
   const r = deserializeWorld(bytes);
   assert.ok(!r.ok && r.error.code === 'version' && r.error.version === 3);
   assert.ok(SAVE_VERSION >= 4);
+});
+
+test('a save of the format before shrines and temples (version 4: 38 trait slots, 14 event kinds, no religion.holy) is refused', () => {
+  const bytes = serializeWorld(createSimulation(generateWorld({ seed: 7 })));
+  new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).setUint32(4, 4, true);
+  const r = deserializeWorld(bytes);
+  assert.ok(!r.ok && r.error.code === 'version' && r.error.version === 4);
+  assert.equal(SAVE_VERSION, 5);
+});
+
+test('shrines, temples, a temple upgrade and Idol Breakers continue identically (religion.holy)', () => {
+  const sim = load(agedSave());
+  const h = sim.religion.holy;
+  assert.ok(h.stats.shrinesBuilt > 0, 'the aged world built shrines');
+  // A temple in every capital, a shrine in other settlements, one upgrade under way, Idol Breakers in the largest religion.
+  const civs = livingCivilizations(sim).sort((a, b) => b.population - a.population);
+  for (const civ of civs) assert.ok(placeHoly(sim, civ.capital, true, true));
+  let upgrading = -1;
+  for (let c = 0; c < sim.world.cellCount; c++) {
+    if (sim.cellPop[c] === 0 || sim.world.owner[c] <= 0 || h.slot[c] > 0) continue;
+    if (placeHoly(sim, c, false) && upgrading < 0) {
+      upgrading = c;
+      h.up[c] = 2.5;
+    }
+  }
+  assert.ok(upgrading >= 0);
+  let r = 0;
+  for (let q = 0; q < 16; q++) if (sim.religion.alive[q] && sim.religion.total[q] > sim.religion.total[r]) r = q;
+  sim.religion.traitId[r * 39 + 38] = Trait.IdolBreakers;
+  sim.religion.traitLvl[r * 39 + 38] = 2;
+  religionYear(sim);
+  const copy = load(serializeWorld(sim));
+  for (const k of ['slot', 'att', 'up', 'holdF', 'fadeF', 'pullF', 'pullR', 'creedAdd', 'temples', 'settlements', 'ibShare', 'ibRel', 'hit', 'builtYear'] as const) {
+    assert.deepEqual(copy.religion.holy[k], h[k], k);
+  }
+  assert.deepEqual(copy.religion.holy.stats, h.stats);
+  assert.deepEqual(copy.economy.type, sim.economy.type);
+  assertContinues(sim, 12, 4);
 });
 
 test('rival gods and stacked effects continue identically (religion step 2: god state, Faith, charges, stacks, counters)', () => {

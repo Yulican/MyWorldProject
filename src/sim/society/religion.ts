@@ -8,14 +8,18 @@ import { record, type Simulation } from './simulation';
 import { godDies, hasGod } from './gods';
 import { probe } from './religionProbe';
 import { HOLY, createHoly, type HolyState } from './holy';
+import { MAXR, NO_RELIGION, SLOTS, TRAIT_COUNT, Trait, hasTrait } from './faithIds';
+
+export { MAXR, NO_RELIGION, SLOTS, TRAIT_COUNT, Trait, hasTrait };
 import { CityTier, SHRINE_TYPE, TEMPLE_TYPE, SlotState } from './buildings';
 
 // Religion ("Design Documents/Requirement Religion.md"; step 1 frozen set "ab", step 2 final numbers 17): up to 16
-// religions as objects with traits (38 in 10 themes, levels 1-3; natural slots 2 + 1 per 20 years up to 7, the
+// religions as objects with traits (39 in 10 themes, levels 1-3; natural slots 2 + 1 per 20 years up to 7, the
 // player's up to 9, through abilities no maximum), one religion per inhabitant (`pop.religion`, its faith `pop.faith`),
 // folk faiths, schism in one settlement and its contagion (6.1, 6.1a), merging, death, spread and conversion,
 // the third lever layer "Glaube" (combined in combineLevers), the satisfaction part "Creed", the trust part
-// "Faith" (6a), holy war (6b) and the leader's faith (Requirement Anführer 6a; the state faith).
+// "Faith" (6a), holy war (6b), the leader's faith (Requirement Anführer 6a; the state faith) and the effects of
+// shrines and temples (18, `holyYear`; the settlement AI that builds them is in worship.ts).
 //
 // Running cost: the yearly step (simulation.ts: RELIGION_WEEK) runs in RELIGION_STEPS parts of a tick, each a
 // pass over the inhabitants (counting) plus small loops over religions, peoples and settled hexes; the weekly
@@ -144,11 +148,6 @@ export const RELIGION = {
   omen: 0.05,
 };
 
-export const MAXR = 16;
-/** Pool size in use: the 38 traits of step 2, 39 with Idol Breakers (HOLY.idol); the arrays always have room for 39. */
-export const POOL = { n: 38 };
-/** Trait slots per religion: the size of the pool (38), so the abilities have no maximum (Requirement 4.1). */
-export const SLOTS = 39;
 const CIVS = LEADER_CIVS;
 const NK = 15;
 /** Event kinds (K). */
@@ -156,7 +155,6 @@ export const EVENT_KINDS = NK;
 const TICKS_PER_YEAR = 52;
 /** Faith from which an inhabitant counts as a believer (simulation.ts BELIEVER_FAITH). */
 const BELIEVER = 0.5;
-export const NO_RELIGION = 255;
 /** Steps of the yearly religion update (one part of a tick each). */
 export const RELIGION_STEPS = 5;
 
@@ -201,51 +199,6 @@ export type TraitDef = {
 };
 export const THEMES = ['War', 'Fertility', 'Order', 'Mission', 'Openness', 'Asceticism', 'Ancestors', 'Sea & Wandering', 'Lore', 'Guilds & Craft'] as const;
 
-/** Trait ids (index into TRAITS, 1..38). Stored per religion: append only. */
-export const Trait = {
-  HolyWar: 1,
-  Peacemakers: 2,
-  MartyrsCreed: 3,
-  FertilityRites: 4,
-  HarvestCovenant: 5,
-  HearthBlessing: 6,
-  DivineMandate: 7,
-  AlmsAndMercy: 8,
-  SacredTithe: 9,
-  MissionaryZeal: 10,
-  Inquisition: 11,
-  SteadfastFlock: 12,
-  OpenGates: 13,
-  PilgrimRoads: 14,
-  SyncreticSpirit: 15,
-  AsceticVows: 16,
-  TempleSplendor: 17,
-  StoicEndurance: 18,
-  AncestorVeneration: 19,
-  SpiritGuardians: 20,
-  AncestralWisdom: 21,
-  SeaGods: 22,
-  WayfarersFaith: 23,
-  OmenReaders: 24,
-  CrusaderBanners: 25,
-  FirstFruits: 26,
-  LawOfTheLand: 27,
-  WanderingProphets: 28,
-  InterfaithCouncils: 29,
-  HermitMonks: 30,
-  HallOfElders: 31,
-  TidePriests: 32,
-  ScribesOrder: 33,
-  OraclesCounsel: 34,
-  ForbiddenKnowledge: 35,
-  GuildBlessing: 36,
-  ArtisansPatron: 37,
-  MisersFaith: 38,
-  IdolBreakers: 39,
-} as const;
-/** The pool: 1-24 the traits of step 1, 25-38 step 2 (Requirement 4.2). */
-export const TRAIT_COUNT = 39;
-
 /** The pool (Requirement 4.2), effects at level 2. */
 export const TRAITS: readonly TraitDef[] = [
   { name: '', theme: 0, lev: [], sat: 0, src: [], counter: -1, attrs: [], about: '' },
@@ -257,7 +210,7 @@ export const TRAITS: readonly TraitDef[] = [
   { name: 'Hearth Blessing', theme: 1, lev: [[L.travel, 1.2], [L.birth, 1.03]], sat: 2, src: [K.Hardship, K.Peace], counter: -1, attrs: [19], about: 'Keeps families at home.' },
   { name: 'Divine Mandate', theme: 2, lev: [[L.rebel, 1.4], [L.income, 0.05]], sat: -1, half: true, src: [K.Uprising], counter: -2, attrs: [21, 22], about: 'The ruler is chosen by the gods.' },
   { name: 'Alms and Mercy', theme: 2, lev: [[L.margin, 5]], sat: 3, half: true, src: [K.Hardship, K.Peace], counter: -1, attrs: [13, 20], about: 'Cares for the poor; mild taxes.' },
-  { name: 'Sacred Tithe', theme: 2, lev: [[L.income, 0.1]], sat: -2, half: true, src: [K.Trade], counter: K.Hardship, attrs: [14], about: 'The temple takes its share.' },
+  { name: 'Sacred Tithe', theme: 2, lev: [[L.income, 0.1]], sat: -2, half: true, src: [K.Trade, K.Built], counter: K.Hardship, attrs: [14], about: 'The temple takes its share.' },
   { name: 'Missionary Zeal', theme: 3, lev: [[L.warChance, 0.03]], sat: 0, pull: 1.5, carry: 2, src: [K.Settled, K.Trade, K.Pact, K.WarWon], counter: K.Pressure, attrs: [24], about: 'Spreads the faith; may declare holy wars.' },
   { name: 'Inquisition', theme: 3, lev: [[L.rebel, 1.2], [L.tollAsk, 1.5]], sat: -3, suppress: 1, merge: 0, schism: 0.7, kin: -14, xeno: 1.5, heresy: 0.5, src: [K.Uprising, K.Foreign, K.War], counter: -1, attrs: [22], about: 'Persecutes other faiths.' },
   { name: 'Steadfast Flock', theme: 3, lev: [[L.closeTrust, 5]], sat: 1, hold: 1.6, merge: 0, schism: 0.7, bond: 1.3, kin: -6, xeno: 1.3, heresy: 1.2, src: [K.Pressure], counter: -1, attrs: [8], about: 'Keeps the faith against all others.' },
@@ -286,10 +239,10 @@ export const TRAITS: readonly TraitDef[] = [
   { name: "Oracle's Counsel", theme: 8, lev: [[L.warChanceMul, 0.9]], sat: 1, halfDoubt: true, src: [K.Disaster, K.Peace], counter: -1, attrs: [], about: 'Oracles advise against rash wars; doubt bites less.' },
   { name: 'Forbidden Knowledge', theme: 8, lev: [[L.buildCost, 0.92]], sat: -1, hold: 1.3, schism: 1.3, src: [K.Pressure, K.Hardship], counter: -1, attrs: [], about: 'Secret lore binds the few and splits the many.' },
   { name: 'Guild Blessing', theme: 9, lev: [[L.load, 1.1], [L.tollAsk, 0.9], [L.saleValue, 1.03]], sat: 0, src: [K.Trade], counter: -1, attrs: [], about: 'The guilds trade a little better.' },
-  { name: "Artisans' Patron", theme: 9, lev: [[L.buildCost, 0.92], [L.upkeepAll, 1.05]], sat: 1, src: [K.Trade], counter: -1, attrs: [], about: 'Patron of the crafts.' },
+  { name: "Artisans' Patron", theme: 9, lev: [[L.buildCost, 0.92], [L.upkeepAll, 1.05]], sat: 1, src: [K.Trade, K.Built], counter: -1, attrs: [], about: 'Patron of the crafts.' },
   { name: "Miser's Faith", theme: 9, lev: [[L.income, 0.06], [L.sold, 0.9]], sat: -1, src: [K.Trade, K.Hardship], counter: -1, attrs: [], about: 'Counts every coin.' },
-  // 39: Idol Breakers (Requirement 18.6; only in the pool with HOLY.idol).
-  { name: 'Idol Breakers', theme: 8, lev: [], sat: 1, devotion: 0.01, src: [K.Foreign, K.WarWon], counter: -1, attrs: [8, 22], about: 'Smashes the shrines and temples of other faiths in its land.' },
+  // 39: Idol Breakers (Requirement 18.6): fed by foreign faith and any war, harmed by pacts; destruction in holyYear.
+  { name: 'Idol Breakers', theme: 8, lev: [], sat: 1, devotion: 0.01, src: [K.Foreign, K.WarWon, K.War], counter: K.Pact, attrs: [8, 22], about: 'Smashes the shrines and temples of other faiths in its land.' },
 ];
 
 /** Exclusion pairs (Requirement 4.3). */
@@ -312,27 +265,6 @@ const CULTURE_THEMES: readonly (readonly number[])[] = [[7], [0], [1], [7], [3, 
 /** Kinds of trait source per trait: bit mask over K (for the draws). */
 const SRC_MASK = new Int32Array(TS);
 for (let t = 1; t <= TRAIT_COUNT; t++) for (const k of TRAITS[t].src) SRC_MASK[t] |= 1 << k;
-/** Sources of the traits that grow from "new buildings" (Requirement 18.3): Sacred Tithe, Artisans' Patron; only with HOLY.on. */
-const BUILT_TRAITS: readonly number[] = [9, 37];
-const builtSrc = new Map<number, readonly number[]>(BUILT_TRAITS.map((t) => [t, TRAITS[t].src]));
-/** Applies HOLY.on / HOLY.idol to the pool and the trait sources (called when a world's religions are created; the tools set HOLY first). */
-export function applyHolySwitches(): void {
-  POOL.n = HOLY.on && HOLY.idol ? 39 : 38;
-  for (const t of BUILT_TRAITS) {
-    const base = builtSrc.get(t) as readonly number[];
-    (TRAITS[t] as { src: readonly number[] }).src = HOLY.on && HOLY.builtEvents ? [...base, K.Built] : base;
-    SRC_MASK[t] = 0;
-    for (const k of TRAITS[t].src) SRC_MASK[t] |= 1 << k;
-  }
-  // Idol Breakers: extra event kinds that feed it (HOLY.idolSrcMask).
-  const ib = Trait.IdolBreakers;
-  const baseIb: number[] = [K.Foreign, K.WarWon];
-  for (let k = 0; k < 16; k++) if (HOLY.idolSrcMask & (1 << k) && !baseIb.includes(k)) baseIb.push(k);
-  (TRAITS[ib] as { src: readonly number[] }).src = baseIb;
-  SRC_MASK[ib] = 0;
-  for (const k of baseIb) SRC_MASK[ib] |= 1 << k;
-}
-
 export type ReligionStats = {
   start: number;
   folk: number;
@@ -487,7 +419,6 @@ function newStats(): ReligionStats {
 }
 
 export function createReligions(world: World): Religions {
-  applyHolySwitches();
   const cells = world.cellCount;
   const lev = new Float32Array(CIVS * LEVERS);
   for (let c = 0; c < CIVS; c++) for (let k = 0; k < LEVERS; k++) lev[c * LEVERS + k] = LEVER_KIND[k];
@@ -660,7 +591,7 @@ export function faithStep(sim: Simulation, i: number, civId: number, cell: numbe
   const y = year(sim);
   // Shrine or temple of the hex's attended religion (Requirement 18.2): resistance to conversion, forgetting.
   const holy = st.holy;
-  const attended = HOLY.on === 1 && holy.att[cell] === r;
+  const attended = holy.att[cell] === r;
   let f = before + (st.cellFs[base + r] - before) * RELIGION.pull;
   const major = st.major[civId];
   if (major === r) f += civ.culture[Culture.Devout] * RELIGION.devout + sim.leaders.lev[civId * LEVERS + L.devotion] + st.rDev[r];
@@ -756,10 +687,8 @@ function countAll(sim: Simulation): void {
     }
   }
   // Shrines and temples press harder (18.2): the factors of the last yearly count.
-  if (HOLY.on === 1) {
-    const h = st.holy;
-    for (let c = 0; c < cells; c++) if (h.pullR[c] !== NO_RELIGION) st.press[c * MAXR + h.pullR[c]] *= h.pullF[c];
-  }
+  const h = st.holy;
+  for (let c = 0; c < cells; c++) if (h.pullR[c] !== NO_RELIGION) st.press[c * MAXR + h.pullR[c]] *= h.pullF[c];
   const y = year(sim);
   for (let c = 0; c < cells; c++) {
     const b = st.bonusRel[c];
@@ -826,11 +755,6 @@ export function traitCount(st: Religions, r: number): number {
   return n;
 }
 
-/** The slot of trait `t` in religion `r`, -1 if it hasn't it. */
-export function hasTrait(st: Religions, r: number, t: number): number {
-  for (let k = 0; k < SLOTS; k++) if (st.traitId[r * SLOTS + k] === t) return k;
-  return -1;
-}
 
 /** Whether religion `r` can't take trait `t` (has it, or one that excludes it). */
 export function excluded(st: Religions, r: number, t: number): boolean {
@@ -879,15 +803,18 @@ function removeTrait(sim: Simulation, r: number, k: number, decay = false): void
   st.traitGod[i] = 0;
 }
 
-/** A trait at random among those allowed (bit mask over the kinds, or `forbid` per founder) and not excluded; 0 if none. */
-function pickTrait(sim: Simulation, r: number, kindMask: number, forbidA: number, forbidB: number, rng: Rng): number {
+/**
+ * A trait at random among those allowed (bit mask over the kinds, or `forbid` per founder) and not excluded; 0 if
+ * none. Idol Breakers weighs HOLY.idolWeight, every other trait 1. Exported for tests.
+ */
+export function pickTrait(sim: Simulation, r: number, kindMask: number, forbidA: number, forbidB: number, rng: Rng): number {
   const st = sim.religion;
-  const wIb = HOLY.on === 1 && HOLY.idol === 1 ? HOLY.idolWeight : 1;
+  const wIb = HOLY.idolWeight;
   let n = 0;
-  for (let t = 1; t <= POOL.n; t++) if ((kindMask === -1 || SRC_MASK[t] & kindMask) && t !== forbidA && t !== forbidB && !excluded(st, r, t)) n += t === Trait.IdolBreakers ? wIb : 1;
+  for (let t = 1; t <= TRAIT_COUNT; t++) if ((kindMask === -1 || SRC_MASK[t] & kindMask) && t !== forbidA && t !== forbidB && !excluded(st, r, t)) n += t === Trait.IdolBreakers ? wIb : 1;
   if (n === 0) return 0;
   let k = Math.floor(rng() * n);
-  for (let t = 1; t <= POOL.n; t++) {
+  for (let t = 1; t <= TRAIT_COUNT; t++) {
     if ((kindMask === -1 || SRC_MASK[t] & kindMask) && t !== forbidA && t !== forbidB && !excluded(st, r, t)) {
       const wt = t === Trait.IdolBreakers ? wIb : 1;
       if (k < wt) return t;
@@ -916,7 +843,7 @@ function topKind(h: Uint8Array, base: number, usable: number): number {
 /** Kinds (bit mask) that feed a trait religion `r` can still take. */
 function feedable(st: Religions, r: number, forbidA: number, forbidB: number): number {
   let mask = 0;
-  for (let t = 1; t <= POOL.n; t++) if (t !== forbidA && t !== forbidB && !excluded(st, r, t)) mask |= SRC_MASK[t];
+  for (let t = 1; t <= TRAIT_COUNT; t++) if (t !== forbidA && t !== forbidB && !excluded(st, r, t)) mask |= SRC_MASK[t];
   return mask;
 }
 
@@ -999,10 +926,10 @@ function found(sim: Simulation, r: number, civ: number, parent: number): void {
   let first = 0;
   if (st.rng() < RELIGION.firstFromAttr && sim.leaders.has[civ]) {
     let n = 0;
-    for (let t = 1; t <= POOL.n; t++) if (t !== forbidA && t !== forbidB && TRAITS[t].attrs.some(hasAttr)) n++;
+    for (let t = 1; t <= TRAIT_COUNT; t++) if (t !== forbidA && t !== forbidB && TRAITS[t].attrs.some(hasAttr)) n++;
     if (n > 0) {
       let k = Math.floor(st.rng() * n);
-      for (let t = 1; t <= POOL.n && !first; t++) {
+      for (let t = 1; t <= TRAIT_COUNT && !first; t++) {
         if (t === forbidA || t === forbidB || !TRAITS[t].attrs.some(hasAttr)) continue;
         if (k === 0) first = t;
         k--;
@@ -1013,9 +940,9 @@ function found(sim: Simulation, r: number, civ: number, parent: number): void {
     const themes = CULTURE_THEMES[strongestCulture(sim, civ)] ?? [1];
     const theme = themes[Math.floor(st.rng() * themes.length)];
     let n = 0;
-    for (let t = 1; t <= POOL.n; t++) if (TRAITS[t].theme === theme && t !== forbidA && t !== forbidB) n++;
+    for (let t = 1; t <= TRAIT_COUNT; t++) if (TRAITS[t].theme === theme && t !== forbidA && t !== forbidB) n++;
     let k = Math.floor(st.rng() * n);
-    for (let t = 1; t <= POOL.n && !first; t++) {
+    for (let t = 1; t <= TRAIT_COUNT && !first; t++) {
       if (TRAITS[t].theme !== theme || t === forbidA || t === forbidB) continue;
       if (k === 0) first = t;
       k--;
@@ -1094,16 +1021,14 @@ function computeCivLevers(sim: Simulation): void {
         }
       }
     }
-    if (HOLY.on === 1) {
-      creed += st.holy.creedAdd[c];
-      // Sacred Tithe: temples count for the income check (18.3).
-      const temples = st.holy.temples[c];
-      if (temples > 0) {
-        for (let r = 0; r < MAXR; r++) {
-          const k = hasTrait(st, r, Trait.SacredTithe);
-          const s = st.share[c * MAXR + r];
-          if (k >= 0 && s > 0 && st.alive[r]) adds[L.income] += Math.min(HOLY.titheMax, HOLY.tithe * temples) * lf(st.traitLvl[r * SLOTS + k]) * s;
-        }
+    // Shrines and temples (18.2), Sacred Tithe: temples count for the income check (18.3).
+    creed += st.holy.creedAdd[c];
+    const temples = st.holy.temples[c];
+    if (temples > 0) {
+      for (let r = 0; r < MAXR; r++) {
+        const k = hasTrait(st, r, Trait.SacredTithe);
+        const s = st.share[c * MAXR + r];
+        if (k >= 0 && s > 0 && st.alive[r]) adds[L.income] += Math.min(HOLY.titheMax, HOLY.tithe * temples) * lf(st.traitLvl[r * SLOTS + k]) * s;
       }
     }
     const o = c * LEVERS;
@@ -1476,13 +1401,11 @@ function creditEvents(sim: Simulation): void {
     }
     if (other >= 0.2) addEvent(st, c, K.Foreign);
   }
-  if (HOLY.on === 1) {
-    // Finished buildings are "new building" events (18.3), builtPer of them one event.
-    for (let c = 1; c < CIVS; c++) {
-      const n = st.holy.builtYear[c];
-      st.holy.builtYear[c] = 0;
-      if (HOLY.builtEvents === 1 && n >= HOLY.builtPer) addEvent(st, c, K.Built, Math.floor(n / HOLY.builtPer));
-    }
+  // Finished buildings are "new building" events (18.3), builtPer of them one event.
+  for (let c = 1; c < CIVS; c++) {
+    const n = st.holy.builtYear[c];
+    st.holy.builtYear[c] = 0;
+    if (n >= HOLY.builtPer) addEvent(st, c, K.Built, Math.floor(n / HOLY.builtPer));
   }
   for (let c = 1; c < CIVS; c++) for (let k = 0; k < NK; k++) st.civHist[(c * NK + k) * 10 + slot] = Math.min(255, st.civYear[c * NK + k]);
   st.yev.fill(0);
@@ -1827,7 +1750,7 @@ function seedHeresy(sim: Simulation, r: number, slot: number, cell: number): num
 function mergeInto(sim: Simulation, keep: number, lose: number, rng: Rng, byGod = false): void {
   const st = sim.religion;
   const important = hasGod(sim, keep) || hasGod(sim, lose);
-  if (traitCount(st, keep) < (byGod ? POOL.n : slotsOf(sim, keep))) {
+  if (traitCount(st, keep) < (byGod ? TRAIT_COUNT : slotsOf(sim, keep))) {
     let n = 0;
     for (let k = 0; k < SLOTS; k++) {
       const t = st.traitId[lose * SLOTS + k];
@@ -2174,14 +2097,15 @@ function setLeaderFaith(sim: Simulation, civ: number, r: number, cause: number):
 // Shrines and temples, Idol Breakers (Requirement 18)
 
 const ibLevel = new Uint8Array(MAXR);
-const idolChance = [0, 0, 0, 0];
+/** Idol Breakers' yearly chance per foreign building at trait level `lvl`. */
+const idolChance = (lvl: number): number => (lvl <= 1 ? HOLY.idol1 : lvl === 2 ? HOLY.idol2 : HOLY.idol3);
 
 /**
  * The yearly step for shrines and temples (after the final count of the year): Idol Breakers destroy foreign
  * buildings in their land, the hexes' attendance (hysteresis), the effects the faith step and the count read next
- * (hold, forgetting, pull, Creed), the temples counted against the cap.
+ * (hold, forgetting, pull, Creed), the temples counted against the cap. Step 4 of religionYearStep; exported for tests.
  */
-function holyYear(sim: Simulation): void {
+export function holyYear(sim: Simulation): void {
   const st = sim.religion;
   const h = st.holy;
   const eco = sim.economy;
@@ -2205,36 +2129,31 @@ function holyYear(sim: Simulation): void {
   }
   // Idol Breakers: religions that have it, and the peoples where its followers hold at least idolShare.
   let anyIdol = false;
-  if (HOLY.idol === 1) {
-    idolChance[1] = HOLY.idol1;
-    idolChance[2] = HOLY.idol2;
-    idolChance[3] = HOLY.idol3;
-    ibLevel.fill(0);
-    for (let r = 0; r < MAXR; r++) {
-      if (!st.alive[r]) continue;
-      const k = hasTrait(st, r, Trait.IdolBreakers);
-      if (k >= 0) {
-        ibLevel[r] = st.traitLvl[r * SLOTS + k];
-        anyIdol = true;
-      }
+  ibLevel.fill(0);
+  for (let r = 0; r < MAXR; r++) {
+    if (!st.alive[r]) continue;
+    const k = hasTrait(st, r, Trait.IdolBreakers);
+    if (k >= 0) {
+      ibLevel[r] = st.traitLvl[r * SLOTS + k];
+      anyIdol = true;
     }
-    if (anyIdol) {
-      for (let c = 1; c < CIVS; c++) {
-        let sum = 0;
-        let best = -1;
-        let bestS = 0;
-        for (let r = 0; r < MAXR; r++) {
-          if (ibLevel[r] === 0) continue;
-          const sh = st.share[c * MAXR + r];
-          sum += sh;
-          if (sh > bestS) {
-            bestS = sh;
-            best = r;
-          }
+  }
+  if (anyIdol) {
+    for (let c = 1; c < CIVS; c++) {
+      let sum = 0;
+      let best = -1;
+      let bestS = 0;
+      for (let r = 0; r < MAXR; r++) {
+        if (ibLevel[r] === 0) continue;
+        const sh = st.share[c * MAXR + r];
+        sum += sh;
+        if (sh > bestS) {
+          bestS = sh;
+          best = r;
         }
-        h.ibShare[c] = sum;
-        h.ibRel[c] = best;
       }
+      h.ibShare[c] = sum;
+      h.ibRel[c] = best;
     }
   }
   const tick = sim.tick;
@@ -2254,20 +2173,15 @@ function holyYear(sim: Simulation): void {
       const m = st.hexRel[c];
       if (m === NO_RELIGION || ibLevel[m] === 0) {
         const conq = sim.war.conqTick[c] > 0 && tick - sim.war.conqTick[c] < TICKS_PER_YEAR;
-        const chance = idolChance[ibLevel[h.ibRel[o]]] * (ty === TEMPLE_TYPE ? HOLY.idolTemple : 1) * (conq ? HOLY.idolConquest : 1);
+        const chance = idolChance(ibLevel[h.ibRel[o]]) * (ty === TEMPLE_TYPE ? HOLY.idolTemple : 1) * (conq ? HOLY.idolConquest : 1);
         if (h.rng() < chance) {
+          // Gone without a ruin: the slot is free again (18.6).
           eco.unpaid[s] = 0;
-          if (HOLY.idolNoRuin === 1) {
-            // Gone without a trace: the slot is free again.
-            eco.state[s] = SlotState.Empty;
-            eco.type[s] = -1;
-            h.slot[c] = 0;
-          } else {
-            eco.state[s] = SlotState.Ruin;
-            h.idolRuin[c] = 1;
-          }
-          if (ty === TEMPLE_TYPE) h.stats.ruinsIdolTemple++;
-          else h.stats.ruinsIdolShrine++;
+          eco.state[s] = SlotState.Empty;
+          eco.type[s] = -1;
+          h.slot[c] = 0;
+          if (ty === TEMPLE_TYPE) h.stats.idolTemples++;
+          else h.stats.idolShrines++;
           const victim = h.att[c] !== NO_RELIGION ? h.att[c] : m;
           if (victim !== NO_RELIGION) h.hit[victim]++;
         }
@@ -2353,7 +2267,7 @@ export function religionYearStep(sim: Simulation, step: number): number {
   }
   countAll(sim);
   followHysteresis(sim);
-  if (HOLY.on === 1) holyYear(sim);
+  holyYear(sim);
   let alive = 0;
   for (let r = 0; r < MAXR; r++) alive += st.alive[r];
   if (alive >= MAXR) st.stats.yearsFull++;
@@ -2387,7 +2301,7 @@ export function blessable(sim: Simulation, r: number): number {
   const st = sim.religion;
   if (!religionAlive(sim, r)) return 0;
   let n = 0;
-  for (let t = 1; t <= POOL.n; t++) if (!excluded(st, r, t)) n++;
+  for (let t = 1; t <= TRAIT_COUNT; t++) if (!excluded(st, r, t)) n++;
   // Every possible trait present: the doctrine raises one by a level (unless all stand on level 3).
   if (n === 0) for (let k = 0; k < SLOTS; k++) if (st.traitId[r * SLOTS + k] !== 0 && st.traitLvl[r * SLOTS + k] < 3) n++;
   return n;

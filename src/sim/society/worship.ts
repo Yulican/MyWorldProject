@@ -1,7 +1,7 @@
 import { BUILDINGS, CityTier, Material, MATERIAL_COUNT, REPAIR_SHARE, SHRINE_TYPE, SlotState, TEMPLE_TYPE } from './buildings';
 import { L } from './leaders';
-import { HOLY, WORSHIP } from './holy';
-import { MAXR, NO_RELIGION, SLOTS, Trait, hasTrait } from './religion';
+import { HOLY } from './holy';
+import { MAXR, NO_RELIGION, SLOTS, Trait, hasTrait } from './faithIds';
 import { probe } from './religionProbe';
 import { leaderLever, netWith, startConstruction, usableSlots } from './economy';
 import type { Simulation } from './simulation';
@@ -9,7 +9,9 @@ import type { Simulation } from './simulation';
 // The settlement AI's step for shrines and temples (Requirement Religion 18.1): planWorship runs after basic needs,
 // comfort and trade, only when the hex isn't saving up for something else. Shrines are built where the hex's
 // majority religion holds half of its people; the temple is the shrine's upgrade in the same slot; both are
-// repaired like other buildings (50 %). Effects: religion.ts (holyYear).
+// repaired like other buildings (50 %). Effects: religion.ts (holyYear). economy.ts calls into this module once per
+// settlement and quarter (runCellEconomy); worship.ts names religions through the leaf faithIds.ts, so the only
+// cycle is economy <-> worship, and neither reads the other at load time.
 
 const QUARTER = 0.25;
 
@@ -116,7 +118,6 @@ function plan(sim: Simulation, cell: number, yearEnd: boolean, m: number, owner:
     for (let s = base, end = base + eco.half; s < end; s++) {
       if (eco.type[s] === SHRINE_TYPE && eco.state[s] === SlotState.Construction) {
         h.slot[cell] = s - base + 1;
-        h.idolRuin[cell] = 0;
         break;
       }
     }
@@ -128,8 +129,7 @@ function plan(sim: Simulation, cell: number, yearEnd: boolean, m: number, owner:
   const state = eco.state[s];
   const type = eco.type[s];
   if (state === SlotState.Ruin) {
-    // Repair at half the cost; Idol Breakers' people never repair what they smashed (18.6).
-    if (h.idolRuin[cell] === 1 && h.ibShare[owner] >= HOLY.idolShare) return false;
+    // Repair at half the cost (a ruin from unpaid upkeep; Idol Breakers leave none).
     const temple = type === TEMPLE_TYPE;
     if (temple && (!templesAllowed(sim, m) || templeCapBound(sim, owner, capital))) return false;
     const b = BUILDINGS[type];
@@ -168,7 +168,70 @@ function templeCapBound(sim: Simulation, owner: number, capital: boolean): boole
   return h.temples[owner] >= Math.floor(settlements / HOLY.templeEvery);
 }
 
-WORSHIP.plan = planWorship;
-WORSHIP.work = workWorship;
-WORSHIP.built = builtHook;
-WORSHIP.ruin = ruinHook;
+// ---------------------------------------------------------------------------
+// What the app reads (map icon, panels) and the benchmark's setup. The per-hex queries allocate nothing.
+
+/** The faith building of a hex: none, a shrine (also while being built), a temple (also while its upgrade or repair runs: see holyPhase). */
+export const HolyKind = { None: 0, Shrine: 1, Temple: 2 } as const;
+/** Its state: standing, being built (a new shrine), standing shrine whose temple upgrade runs, being repaired, ruin. */
+export const HolyPhase = { Standing: 0, Building: 1, Upgrading: 2, Repair: 3, Ruin: 4 } as const;
+
+/** The shrine/temple slot of `cell` (index into the economy's slot arrays), -1 none. */
+export function holySlot(sim: Simulation, cell: number): number {
+  const off = sim.religion.holy.slot[cell];
+  if (off === 0) return -1;
+  const s = cell * sim.economy.slots + off - 1;
+  const t = sim.economy.type[s];
+  return t === SHRINE_TYPE || t === TEMPLE_TYPE ? s : -1;
+}
+
+/** HolyKind of `cell`. */
+export function holyKind(sim: Simulation, cell: number): number {
+  const s = holySlot(sim, cell);
+  if (s < 0) return HolyKind.None;
+  return sim.economy.type[s] === TEMPLE_TYPE ? HolyKind.Temple : HolyKind.Shrine;
+}
+
+/** HolyPhase of `cell` (only meaningful when holyKind is not None). */
+export function holyPhase(sim: Simulation, cell: number): number {
+  const s = holySlot(sim, cell);
+  if (s < 0) return HolyPhase.Standing;
+  const state = sim.economy.state[s];
+  if (state === SlotState.Construction) return HolyPhase.Building;
+  if (state === SlotState.Repair) return HolyPhase.Repair;
+  if (state === SlotState.Ruin) return HolyPhase.Ruin;
+  return sim.religion.holy.up[cell] > 0 ? HolyPhase.Upgrading : HolyPhase.Standing;
+}
+
+/** The religion a standing building of `cell` serves (its color on the map); NO_RELIGION when there is none or it is unattended. */
+export function holyReligion(sim: Simulation, cell: number): number {
+  return holySlot(sim, cell) < 0 ? NO_RELIGION : sim.religion.holy.att[cell];
+}
+
+/**
+ * Benchmark and tests: puts a standing shrine (or temple) on `cell`, in its shrine/temple slot, else a free or ruined
+ * settlement slot, else (with `force`) the last usable settlement slot, replacing what stands there. Attended at once
+ * by the hex's majority religion when it holds attendStart; the effects follow at the next yearly faith count. The
+ * caller refreshes the hex's supply if it replaced a building. Returns false if no slot was found.
+ */
+export function placeHoly(sim: Simulation, cell: number, temple: boolean, force = false): boolean {
+  const eco = sim.economy;
+  const h = sim.religion.holy;
+  const base = cell * eco.slots;
+  const usable = usableSlots(sim, cell);
+  let s = holySlot(sim, cell);
+  for (let q = base, end = base + usable; q < end && s < 0; q++) if (eco.type[q] === SHRINE_TYPE || eco.type[q] === TEMPLE_TYPE) s = q;
+  for (let q = base, end = base + usable; q < end && s < 0; q++) if (eco.state[q] === SlotState.Empty) s = q;
+  for (let q = base, end = base + usable; q < end && s < 0; q++) if (eco.state[q] === SlotState.Ruin) s = q;
+  if (s < 0 && force && usable > 0) s = base + usable - 1;
+  if (s < 0) return false;
+  eco.type[s] = temple ? TEMPLE_TYPE : SHRINE_TYPE;
+  eco.state[s] = SlotState.Standing;
+  eco.work[s] = 0;
+  eco.unpaid[s] = 0;
+  h.slot[cell] = s - base + 1;
+  h.up[cell] = 0;
+  const st = sim.religion;
+  h.att[cell] = st.hexRel[cell] !== NO_RELIGION && st.hexShare[cell] >= HOLY.attendStart * 100 ? st.hexRel[cell] : NO_RELIGION;
+  return true;
+}

@@ -37,7 +37,7 @@ import {
 import { GOV_TUNING } from './taxes';
 import { L, LEVERS } from './leaders';
 import { MIL } from './military';
-import { HOLY, WORSHIP } from './holy';
+import { builtHook, planWorship, ruinHook, workWorship } from './worship';
 import type { Simulation } from './simulation';
 import { SUPPLY_KINDS, supplySums, type SupplyModifier } from './supply';
 import { MONEY_PER_ADULT, PROVISIONS_MAX, TRADE_GOODS, TRADE_GOOD_NAMES, TradeGood, WORKSHOP_OF, buildTradeRoad, isCoast, provisionModifiers, sendMerchants, updateTradeBuildings, updateTradeNeeds, wantedTradeBuilding } from './trade';
@@ -360,7 +360,7 @@ function runCellEconomy(sim: Simulation, c: number, yearEnd: boolean): boolean {
         economy.work[s] = 0;
         economy.unpaid[s] = 0;
         supplyChanged = true;
-        if (HOLY.on === 1) WORSHIP.built(sim, c, s);
+        builtHook(sim, c, s);
       }
     } else if (st === SlotState.Standing && yearEnd && s < c * sim.economy.slots + sim.economy.half) {
       // The government keeps up its own buildings (government.ts).
@@ -379,7 +379,7 @@ function runCellEconomy(sim: Simulation, c: number, yearEnd: boolean): boolean {
         economy.state[s] = SlotState.Ruin;
         economy.unpaid[s] = 0;
         supplyChanged = true;
-        if (HOLY.on === 1) WORSHIP.ruin(sim, s);
+        ruinHook(sim, s);
       }
     }
   }
@@ -403,10 +403,8 @@ function runCellEconomy(sim: Simulation, c: number, yearEnd: boolean): boolean {
     const begun = started || (!busy && yearEnd && planTrade(sim, c));
     if (begun) supplyChanged = true;
     // Faith (Requirement Religion 18): after basic needs, comfort and trade; the temple's work goes on while the shrine stands.
-    if (HOLY.on === 1) {
-      WORSHIP.work(sim, c);
-      if (!begun && !busy && WORSHIP.plan(sim, c, yearEnd)) supplyChanged = true;
-    }
+    workWorship(sim, c);
+    if (!begun && !busy && planWorship(sim, c, yearEnd)) supplyChanged = true;
     if (sim.trade.merchants[c] > 0) {
       sendMerchants(sim, c);
       buildTradeRoad(sim, c, Math.floor(sim.tick / (STEPS_PER_YEAR * 13)));

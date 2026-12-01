@@ -220,7 +220,8 @@ test('land cut off by a closed border gets a grace period before it breaks away'
   assert.ok(Array.from(dip.cutOffSince).some((t) => t === sim.tick));
   sim.tick += GRACE_YEARS * TICKS_PER_YEAR;
   splitCutOffLand(sim, owner);
-  assert.equal(livingCivilizations(sim).length, peoples + 1, 'broke away after the grace period');
+  // One new people per cut-off piece of land (the world's shape decides how many).
+  assert.ok(livingCivilizations(sim).length > peoples, 'broke away after the grace period');
 });
 
 test('every diplomatic event goes into the chronicle with a place', () => {

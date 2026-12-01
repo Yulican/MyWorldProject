@@ -13,7 +13,7 @@ export { MAX_CIVS, MAX_CIV_ID, ledgerNet, type CivOrigin, type Civilization } fr
 export { CULTURE_COUNT, CULTURE_NAMES, Culture } from './society/culture';
 export { SUPPLY_KINDS, SUPPLY_NAMES, SupplyKind, type SupplyModifier } from './society/supply';
 export { sumTerms, type Term } from './terms';
-export { BUILDINGS, CityTier, GOOD_NAMES, Good, SLOTS, cityTier, isLuxury, type BuildingType } from './society/buildings';
+export { BUILDINGS, CityTier, GOOD_NAMES, Good, SHRINE_TYPE, SLOTS, TEMPLE_TYPE, cityTier, isLuxury, type BuildingType } from './society/buildings';
 export { hexSatisfaction, type HexSatisfaction } from './society/satisfaction';
 export { relationsOf, type Relation } from './society/diplomacy';
 export { MIL, TROOP_NAMES, TROOP_TYPES, Troop, civMilitary, hexMilitary, soldiersAt, type CivMilitary, type HexMilitary } from './society/military';
@@ -41,6 +41,8 @@ export { ALLY, Pact } from './society/pacts';
 export { REBEL_CHECK, inRebellion, startRebellion } from './society/rebellion';
 export { MAXR, NO_RELIGION, RELIGION, THEMES, TRAITS, TRAIT_COUNT, Trait, stateFaith, type Religions } from './society/religion';
 export { BLOCS, MANDATE, type Mandate } from './society/mandate';
+export { HOLY, type HolyState } from './society/holy';
+export { HolyKind, HolyPhase, holyKind, holyPhase, holyReligion, holySlot, placeHoly } from './society/worship';
 export { RIVALS, awaken, hasGod, rivalGod, type Gods } from './society/gods';
 export { stackFactor } from './society/stack';
 export { vassalOf, vassalPair } from './society/vassals';
@@ -48,12 +50,14 @@ export {
   civFaith,
   civMandate,
   hexFaith,
+  hexHoly,
   hexLoyalty,
   religionsOf,
   type CivFaithInfo,
   type CivMandate,
   type FaithTraitInfo,
   type HexFaith,
+  type HexHoly,
   type HexLoyalty,
   type ReligionInfo,
 } from './society/religionInfo';

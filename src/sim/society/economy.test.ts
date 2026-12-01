@@ -31,6 +31,7 @@ import { PAIRS } from './diplomacy';
 import { MERCHANT_LOAD, TRADE_GOODS, TradeGood, updateTradeNeeds } from './trade';
 import { TICKS_PER_YEAR, createSimulation, hexSupplyTerms, stepSimulation, type Simulation } from './simulation';
 import { SUPPLY_KINDS, SupplyKind, supplyTerms } from './supply';
+import { NO_RELIGION } from './faithIds';
 
 const typeOf = (name: string) => BUILDINGS.findIndex((b) => b.name === name);
 
@@ -268,6 +269,9 @@ function settledHex(seed: number): { sim: Simulation; cell: number; civ: number 
       sim.economy.type[s] = -1;
     }
     sim.satisfaction[c] = 10;
+    // No majority religion: no shrine (Religion 18) takes the cleared slots or the stock in these tests.
+    sim.religion.hexRel[c] = NO_RELIGION;
+    sim.religion.holy.slot[c] = 0;
     return { sim, cell: c, civ: sim.world.owner[c] };
   }
   throw new Error('no settlement');

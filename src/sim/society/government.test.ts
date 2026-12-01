@@ -139,12 +139,15 @@ test('government slots are as many as settlement slots and seats only stand in t
   const sim = createSimulation(generateWorld({ seed: 12 }));
   runYears(sim, 200);
   let seats = 0;
+  // The slot stride grows when a god gives a hex more slots (Gacha 7.5): read it from the economy.
+  const { slots, half } = sim.economy;
+  assert.ok(half >= GOV_SLOT && slots === 2 * half);
   for (let c = 0; c < sim.world.cellCount; c++) {
-    for (let k = 0; k < SLOTS; k++) {
-      const s = c * SLOTS + k;
+    for (let k = 0; k < slots; k++) {
+      const s = c * slots + k;
       if (sim.economy.state[s] === SlotState.Empty) continue;
-      const inGov = k >= GOV_SLOT;
-      assert.ok((inGov ? k - GOV_SLOT : k) < usableSlots(sim, c), `hex ${c} slot ${k}`);
+      const inGov = k >= half;
+      assert.ok((inGov ? k - half : k) < usableSlots(sim, c), `hex ${c} slot ${k}`);
       if (BUILDINGS[sim.economy.type[s]].good === Good.Seat) {
         assert.ok(inGov, 'a seat of government is the government’s');
         seats++;

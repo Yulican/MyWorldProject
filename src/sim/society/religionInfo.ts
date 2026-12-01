@@ -5,6 +5,8 @@ import { BLOCS, MANDATE, loyaltyParts, restlessBelow } from './mandate';
 import { MAXR, NO_RELIGION, RELIGION, SLOTS, THEMES, TRAITS, slotsOf, stateFaith, type TraitDef } from './religion';
 import type { Simulation } from './simulation';
 import { rivalGod } from './gods';
+import { HOLY } from './holy';
+import { HolyKind, HolyPhase, holyKind, holyPhase, holySlot } from './worship';
 
 // What the app shows of religions and the Mandate (Requirement Religion 9, Mandat 9): the Faiths panel, a people's
 // "Faith ›" and "Mandate ›", the hex panel's faith and loyalty. Read-only and for display: it allocates objects and
@@ -51,6 +53,9 @@ export type ReligionInfo = {
   parent: number;
   parentName: string;
   heresy: boolean;
+  /** Standing temples and shrines it attends (Requirement 18.4: "Temples: n · Shrines: n"). */
+  temples: number;
+  shrines: number;
 };
 
 const lf = (level: number) => (level <= 1 ? RELIGION.level1 : level === 2 ? RELIGION.level2 : RELIGION.level3);
@@ -99,9 +104,28 @@ function trait(sim: Simulation, r: number, k: number): FaithTraitInfo | null {
   };
 }
 
+/** Standing temples and shrines per religion they serve (attended) and per people that owns their hex. */
+function holyCounts(sim: Simulation): { relTemples: Int32Array; relShrines: Int32Array; civTemples: Int32Array; civShrines: Int32Array } {
+  const out = { relTemples: new Int32Array(MAXR), relShrines: new Int32Array(MAXR), civTemples: new Int32Array(LEADER_CIVS), civShrines: new Int32Array(LEADER_CIVS) };
+  const h = sim.religion.holy;
+  for (let c = 0; c < sim.world.cellCount; c++) {
+    if (h.slot[c] === 0) continue;
+    const kind = holyKind(sim, c);
+    const phase = holyPhase(sim, c);
+    if (kind === HolyKind.None || (phase !== HolyPhase.Standing && phase !== HolyPhase.Upgrading)) continue;
+    const temple = kind === HolyKind.Temple;
+    const r = h.att[c];
+    if (r !== NO_RELIGION) (temple ? out.relTemples : out.relShrines)[r]++;
+    const o = sim.world.owner[c];
+    if (o > 0 && o < LEADER_CIVS) (temple ? out.civTemples : out.civShrines)[o]++;
+  }
+  return out;
+}
+
 /** The living religions for the Faiths panel, the player's first, then by believers. */
 export function religionsOf(sim: Simulation): ReligionInfo[] {
   const st = sim.religion;
+  const holy = holyCounts(sim);
   const year = Math.floor(sim.tick / 52);
   const out: ReligionInfo[] = [];
   const world = Math.max(1, sim.pop.count);
@@ -138,6 +162,8 @@ export function religionsOf(sim: Simulation): ReligionInfo[] {
       parent: p,
       parentName: p >= 0 && st.parentSerial[r] === st.serial[p] && st.alive[p] ? st.name[p] : '',
       heresy: p >= 0 && st.wonBy[r] === 0,
+      temples: holy.relTemples[r],
+      shrines: holy.relShrines[r],
     });
   }
   out.sort((a, b) => (a.id === 0 ? -1 : b.id === 0 ? 1 : b.believers - a.believers));
@@ -160,6 +186,9 @@ export type CivFaithInfo = {
   creed: number;
   /** The trust part "Faith" towards each known people (Requirement Religion 6a). */
   trust: { civ: number; name: string; value: number }[];
+  /** Standing temples and shrines in its land (Requirement 18.4). */
+  temples: number;
+  shrines: number;
 };
 
 export function civFaith(sim: Simulation, civ: number): CivFaithInfo | null {
@@ -180,6 +209,7 @@ export function civFaith(sim: Simulation, civ: number): CivFaithInfo | null {
     }
   }
   shares.sort((a, b) => b.share - a.share);
+  const holy = holyCounts(sim);
   const follows = st.major[civ];
   const sf = stateFaith(sim, civ);
   const trust: CivFaithInfo['trust'] = [];
@@ -197,6 +227,8 @@ export function civFaith(sim: Simulation, civ: number): CivFaithInfo | null {
     effects,
     creed: st.creed[civ],
     trust,
+    temples: holy.civTemples[civ],
+    shrines: holy.civShrines[civ],
   };
 }
 
@@ -214,6 +246,43 @@ export function hexFaith(sim: Simulation, cell: number): HexFaith | null {
   }
   religions.sort((a, b) => b.believers - a.believers);
   return { religions, people: n };
+}
+
+/**
+ * The shrine or temple of a hex for the hex panel (Requirement 18.4): "Shrine · <Religion> · Hold +15 %",
+ * "Temple (unattended)". `hold` and `pull` are the percent the building adds while attended (0 unattended or not
+ * standing); `upgradeYears` the years left of a running temple upgrade (0 none).
+ */
+export type HexHoly = {
+  kind: 'Shrine' | 'Temple';
+  phase: 'standing' | 'building' | 'upgrading' | 'repair' | 'ruin';
+  religion: number;
+  religionName: string;
+  attended: boolean;
+  hold: number;
+  pull: number;
+  upgradeYears: number;
+};
+
+const PHASES: readonly HexHoly['phase'][] = ['standing', 'building', 'upgrading', 'repair', 'ruin'];
+
+export function hexHoly(sim: Simulation, cell: number): HexHoly | null {
+  if (holySlot(sim, cell) < 0) return null;
+  const st = sim.religion;
+  const temple = holyKind(sim, cell) === HolyKind.Temple;
+  const phase = holyPhase(sim, cell);
+  const r = st.holy.att[cell];
+  const acts = r !== NO_RELIGION && (phase === HolyPhase.Standing || phase === HolyPhase.Upgrading);
+  return {
+    kind: temple ? 'Temple' : 'Shrine',
+    phase: PHASES[phase],
+    religion: acts ? r : -1,
+    religionName: acts ? st.name[r] : '',
+    attended: acts,
+    hold: acts ? Math.round(((temple ? HOLY.holdTemple : HOLY.holdShrine) - 1) * 100) : 0,
+    pull: acts ? Math.round(((temple ? HOLY.pullTemple : HOLY.pullShrine) - 1) * 100) : 0,
+    upgradeYears: Math.round(st.holy.up[cell] * 100) / 100,
+  };
 }
 
 /** A settlement's loyalty for the hex panel (Mandat 9): the value, its target's parts, restless ("May rebel"), its countdown. */

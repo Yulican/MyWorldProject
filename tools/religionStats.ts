@@ -8,9 +8,9 @@
 //        npx tsx tools/religionStats.ts report=a.json,b.json   (side by side)
 //   A variant is "name:key=value,key=value" over RELIGION (religion.ts), with "mandate." MANDATE (mandate.ts), with
 //   "rivals." RIVALS (gods.ts: awakeBelievers, awakeYears, maxRivals, castsPerYear, ownShare),
-//   "holy." HOLY (holy.ts: shrines and temples `holy.on=1`, Idol Breakers `holy.idol=1`, thresholds, effects, chances),
+//   "holy." HOLY (holy.ts: shrine/temple thresholds, effects, Idol Breakers' chances and weight),
 //   "cost." the catalog's shrine/temple costs (shrineWood, shrineStone, shrineUpkeepWood, templeWood, templeStone,
-//   templeUpkeepStone, shrineYears, templeYears); variants "S" = holy.on=1, "SI" = holy.on=1,holy.idol=1,
+//   templeUpkeepStone, shrineYears, templeYears),
 //   e.g. "game" (the numbers as they are), "weakfaith:mandate.faithWeight=30", "nofolk:foundChance=0".
 //   Default variant: game. Same seeds in every variant; the religions draw from "faith", the Mandate from "mandate".
 // Prints per checkpoint year: growth, population, trade, diplomacy, wars (holy share), rebellions; the religions
@@ -339,8 +339,8 @@ function measure(sim: Simulation, overYear: number): Row {
     row['H temples built (total)'] = h.stats.templesBuilt;
     row['H repairs begun (total)'] = h.stats.repairs;
     row['H RUINS from upkeep (total)'] = h.stats.ruinsUpkeep;
-    row['H RUINS by Idol Breakers: shrines (total)'] = h.stats.ruinsIdolShrine;
-    row['H RUINS by Idol Breakers: temples (total)'] = h.stats.ruinsIdolTemple;
+    row['H destroyed by Idol Breakers: shrines (total)'] = h.stats.idolShrines;
+    row['H destroyed by Idol Breakers: temples (total)'] = h.stats.idolTemples;
     row['H upgrades lost with the shrine'] = h.stats.upgradesLost;
     row['H temple cap bound (hex-years)'] = h.stats.capBound;
     row['H attendance lost (total)'] = h.stats.lostAttendance;
@@ -418,11 +418,6 @@ for (const variant of variants) {
   Object.assign(HOLY, holyDefaults);
   Object.assign(BUILDINGS[SHRINE_TYPE], costDefaults.shrine);
   Object.assign(BUILDINGS[TEMPLE_TYPE], costDefaults.temple);
-  if (name === 'S') HOLY.on = 1;
-  if (name === 'SI') {
-    HOLY.on = 1;
-    HOLY.idol = 1;
-  }
   if (spec) for (const kv of spec.split(',')) {
     const [k, v] = kv.split('=');
     if (k.startsWith('holy.')) {
