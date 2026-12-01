@@ -60,7 +60,7 @@ Unterhalt und Ruine nach 2 Jahren ohne Unterhalt.
 | Versammlungsplatz | Holz | Komfort für 50 Einwohner |
 | Badehaus | Stein, braucht Wasserüberschuss | Komfort für 100 Einwohner |
 
-**Schrein und Tempel** (Glaubensgebäude, `Requirement Religion.md` §18) sind **kein Komfort**: sie geben den Teilwert „Creed“ (+1 Schrein, +2 Tempel für die Gläubigen der Mehrheitsreligion des Hexfelds, nur wenn „betreut“; Deckel ±8) und gehören in den Katalog mit Slot, Unterhalt und Ruine nach 2 Jahren (Startwerte, Simulation ausstehend).
+**Schrein und Tempel** (Glaubensgebäude, `Requirement Religion.md` §18) sind **kein Komfort**: sie geben den Teilwert „Creed“ (+0,5 Schrein, +1 Tempel für die Gläubigen der Mehrheitsreligion des Hexfelds, nur wenn „betreut“; Deckel ±8) und gehören in den Katalog mit Slot, Unterhalt und Ruine nach 2 Jahren (Werte eingefroren, simuliert).
 
 - Teilwert: +15 × Anteil der Einwohner, die mit Komfort versorgt sind.
 - Kosten und Unterhalt legt der Gebäudekatalog fest.

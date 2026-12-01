@@ -316,7 +316,7 @@ Entscheidung für den Krieg (`Requirement Krieg.md`, Abschnitt 2). Phase 0 und 1
 - Vorkommen Iron und Flint sind bei der Weltgenerierung doppelt so häufig; Völker siedeln freie Vorkommen nur, wenn sie bedroht sind (Gefahr ≥ 50 durch ein Volk).
 - Die gezielte Luxusabbau-Regel (Abschnitt 6) greift auch bei Bedarf der Armee.
 - Neue Gebäude im Katalog: Kaserne (Nahkampf), Schießplatz (Fernkampf), Stall (Schock, braucht Pferde); Kosten und Unterhalt: kalibrieren (Simulation).
-- Neue Gebäude im Katalog (Glaube): **Schrein** (Holz 15, Stein 10, Unterhalt 1 Holz, 1 Jahr) und **Tempel** (Ausbau im selben Bauplatz: Holz 30, Stein 60, Unterhalt 2 Stein, 3 Jahre); Startwerte, Regeln in `Requirement Religion.md` §18. Sie belegen einen Bauplatz (zählen für die Stadtstufe, Abschnitt 11).
+- Neue Gebäude im Katalog (Glaube): **Schrein** (Holz 15, Stein 10, Unterhalt 0,5 Holz, 1 Jahr) und **Tempel** (Ausbau im selben Bauplatz: Holz 30, Stein 60, Unterhalt 2 Stein, 3 Jahre); Werte eingefroren (simuliert), Regeln in `Requirement Religion.md` §18. Sie belegen einen Bauplatz (zählen für die Stadtstufe, Abschnitt 11).
 
 **Entschieden (Nutzer):**
 - **Eisen → Nahkampf, Feuerstein → Fernkampf, Pferde → Schock.**
