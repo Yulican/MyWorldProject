@@ -57,7 +57,7 @@ test('shrines are built where the majority religion holds half of a settlement o
 });
 
 test('Idol Breakers smash a foreign shrine in the land of a people that follows them; the victim religion gets Pressure', () => {
-  withHoly({ on: 1, idol: 1, idol3: 1 }, () => {
+  withHoly({ on: 1, idol: 1, idol1: 1, idol2: 1, idol3: 1, idolTemple: 1 }, () => {
     const sim = run(4, 150);
     const st = sim.religion;
     const h = st.holy;
@@ -88,8 +88,9 @@ test('Idol Breakers smash a foreign shrine in the land of a people that follows 
     }
     const slot = hex * eco.slots + h.slot[hex] - 1;
     religionYear(sim);
-    assert.equal(eco.state[slot], SlotState.Ruin, 'the foreign shrine was smashed (chance 100 %)');
-    assert.equal(h.idolRuin[hex], 1);
+    assert.equal(eco.state[slot], SlotState.Empty, 'the foreign shrine was smashed (chance 100 %) and is gone without a ruin');
+    assert.equal(h.slot[hex], 0);
+    assert.equal(h.idolRuin[hex], 0);
     assert.ok(h.stats.ruinsIdolShrine >= 1);
     assert.ok(h.hit[m] >= 1, 'its religion is pressed');
   });

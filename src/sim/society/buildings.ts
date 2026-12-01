@@ -168,7 +168,7 @@ export const BUILDINGS: readonly BuildingType[] = [
   { name: 'Shooting range', good: Good.Range, amount: 20, percent: 0, wood: 30, stone: 10, upkeepWood: 0, upkeepStone: 0, years: 2 },
   { name: 'Stable', good: Good.Stable, amount: 20, percent: 0, wood: 30, stone: 15, upkeepWood: 0, upkeepStone: 0, years: 2 },
   // Faith (Requirement Religion 18, starting values): built by planWorship (worship.ts), not by the growth plans. The temple replaces the shrine in its slot.
-  { name: 'Shrine', good: Good.Shrine, amount: 0, percent: 0, wood: 15, stone: 10, upkeepWood: 1, upkeepStone: 0, years: 1 },
+  { name: 'Shrine', good: Good.Shrine, amount: 0, percent: 0, wood: 15, stone: 10, upkeepWood: 0.5, upkeepStone: 0, years: 1 },
   { name: 'Temple', good: Good.Temple, amount: 0, percent: 0, wood: 30, stone: 60, upkeepWood: 0, upkeepStone: 2, years: 3 },
 ];
 export const SHRINE_TYPE = BUILDINGS.findIndex((b) => b.good === Good.Shrine);

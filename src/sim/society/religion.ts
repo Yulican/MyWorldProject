@@ -324,6 +324,13 @@ export function applyHolySwitches(): void {
     SRC_MASK[t] = 0;
     for (const k of TRAITS[t].src) SRC_MASK[t] |= 1 << k;
   }
+  // Idol Breakers: extra event kinds that feed it (HOLY.idolSrcMask).
+  const ib = Trait.IdolBreakers;
+  const baseIb: number[] = [K.Foreign, K.WarWon];
+  for (let k = 0; k < 16; k++) if (HOLY.idolSrcMask & (1 << k) && !baseIb.includes(k)) baseIb.push(k);
+  (TRAITS[ib] as { src: readonly number[] }).src = baseIb;
+  SRC_MASK[ib] = 0;
+  for (const k of baseIb) SRC_MASK[ib] |= 1 << k;
 }
 
 export type ReligionStats = {
@@ -875,14 +882,16 @@ function removeTrait(sim: Simulation, r: number, k: number, decay = false): void
 /** A trait at random among those allowed (bit mask over the kinds, or `forbid` per founder) and not excluded; 0 if none. */
 function pickTrait(sim: Simulation, r: number, kindMask: number, forbidA: number, forbidB: number, rng: Rng): number {
   const st = sim.religion;
+  const wIb = HOLY.on === 1 && HOLY.idol === 1 ? HOLY.idolWeight : 1;
   let n = 0;
-  for (let t = 1; t <= POOL.n; t++) if ((kindMask === -1 || SRC_MASK[t] & kindMask) && t !== forbidA && t !== forbidB && !excluded(st, r, t)) n++;
+  for (let t = 1; t <= POOL.n; t++) if ((kindMask === -1 || SRC_MASK[t] & kindMask) && t !== forbidA && t !== forbidB && !excluded(st, r, t)) n += t === Trait.IdolBreakers ? wIb : 1;
   if (n === 0) return 0;
   let k = Math.floor(rng() * n);
   for (let t = 1; t <= POOL.n; t++) {
     if ((kindMask === -1 || SRC_MASK[t] & kindMask) && t !== forbidA && t !== forbidB && !excluded(st, r, t)) {
-      if (k === 0) return t;
-      k--;
+      const wt = t === Trait.IdolBreakers ? wIb : 1;
+      if (k < wt) return t;
+      k -= wt;
     }
   }
   return 0;
@@ -2247,9 +2256,16 @@ function holyYear(sim: Simulation): void {
         const conq = sim.war.conqTick[c] > 0 && tick - sim.war.conqTick[c] < TICKS_PER_YEAR;
         const chance = idolChance[ibLevel[h.ibRel[o]]] * (ty === TEMPLE_TYPE ? HOLY.idolTemple : 1) * (conq ? HOLY.idolConquest : 1);
         if (h.rng() < chance) {
-          eco.state[s] = SlotState.Ruin;
           eco.unpaid[s] = 0;
-          h.idolRuin[c] = 1;
+          if (HOLY.idolNoRuin === 1) {
+            // Gone without a trace: the slot is free again.
+            eco.state[s] = SlotState.Empty;
+            eco.type[s] = -1;
+            h.slot[c] = 0;
+          } else {
+            eco.state[s] = SlotState.Ruin;
+            h.idolRuin[c] = 1;
+          }
           if (ty === TEMPLE_TYPE) h.stats.ruinsIdolTemple++;
           else h.stats.ruinsIdolShrine++;
           const victim = h.att[c] !== NO_RELIGION ? h.att[c] : m;

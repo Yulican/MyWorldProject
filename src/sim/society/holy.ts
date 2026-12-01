@@ -13,22 +13,22 @@ export const HOLY = {
   /** 1 = every finished building is a "new building" event (K.Built) that feeds Sacred Tithe and Artisans' Patron (18.3); 0 = no such events (those two traits as before). */
   builtEvents: 1,
   /** Finished buildings of a people in a year that make one K.Built event (every finished building = 1). */
-  builtPer: 1,
+  builtPer: 5,
   /** Shrine: inhabitants of the settlement; majority share of the hex (a building needs it, 18.1). */
   shrineMinPop: 40,
   buildShare: 0.5,
   /** Settlements without strong pressure of other faiths (18.1 "starker Druck zuerst") wait until they have this many inhabitants. */
-  calmPop: 60,
+  calmPop: 40,
   /** Pressure of the other religions on a hex (sum of their `press`) from which it counts as pressed. */
   pressureShare: 0.2,
   /** Free slots a shrine leaves (so a settlement keeps room for growth): it is built only with more than this many free. */
   keepFree: 1,
   /** The same for a settlement of templeMinPop or more (the big ones that could become a temple): 1 = as keepFree, 0 = may take the last slot. */
-  keepFreeBig: 1,
+  keepFreeBig: 0,
   /** A new shrine needs wood and stone in stock of this many times its cost (1 = just the cost): leaves a reserve for growth buildings. */
-  surplus: 1,
+  surplus: 2,
   /** Temple: inhabitants; one per `templeEvery` settlements of the people (the capital's does not count). */
-  templeMinPop: 150,
+  templeMinPop: 100,
   templeEvery: 3,
   /** The hex is "attended" from this majority share, and stops below attendEnd (hysteresis). */
   attendStart: 0.55,
@@ -39,8 +39,8 @@ export const HOLY = {
   pullShrine: 1.1,
   pullTemple: 1.25,
   templeFade: 0.5,
-  creedShrine: 1,
-  creedTemple: 2,
+  creedShrine: 0.5,
+  creedTemple: 1,
   /** Temple Splendor: temple cost factor at level 1, 2, 3. */
   splendor1: 0.925,
   splendor2: 0.85,
@@ -50,11 +50,16 @@ export const HOLY = {
   titheMax: 0.04,
   /** Idol Breakers: people's share of followers from which it acts; yearly chance per foreign building at level 1, 2, 3; temples x idolTemple; x idolConquest in the year of a conquest. */
   idolShare: 0.5,
-  idol1: 0.05,
-  idol2: 0.1,
-  idol3: 0.15,
+  idol1: 0.2,
+  idol2: 0.4,
+  idol3: 0.6,
   idolTemple: 0.5,
   idolConquest: 3,
+  /** 1 = a building smashed by Idol Breakers disappears (the slot is free again, no ruin); 0 = it becomes a ruin. */
+  idolNoRuin: 1,
+  /** Idol Breakers grow-in: weight of the trait in a random draw (1 = like any other trait) and extra event kinds (bit mask of K) that feed it besides Foreign and WarWon. */
+  idolWeight: 4,
+  idolSrcMask: 1,
 };
 
 export type HolyStats = {
